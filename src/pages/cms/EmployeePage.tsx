@@ -41,7 +41,7 @@ function ContractCell({ employee }: { employee: EmployeeListItem }) {
   return <span>{formatDate(employee.contract_end)}</span>
 }
 
-export function EmployeePage() {
+export function EmployeePage({ initialEmployeeId }: { initialEmployeeId?: string } = {}) {
   const [employees, setEmployees] = useState<EmployeeListItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -50,7 +50,7 @@ export function EmployeePage() {
   const [status, setStatus] = useState<EmploymentStatus | ''>('')
   const [presence, setPresence] = useState<Presence>('active')
   // null = list, 'new' = add form, otherwise the open employee's id.
-  const [selected, setSelected] = useState<string | 'new' | null>(null)
+  const [selected, setSelected] = useState<string | 'new' | null>(initialEmployeeId ?? null)
   useScrollToTop(selected ?? 'list')
   const [version, setVersion] = useState(0)
 

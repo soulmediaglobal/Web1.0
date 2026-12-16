@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Activity, ChevronDown, ChevronRight, Layers, LogOut, Menu, Settings, X } from 'lucide-react'
 import { supabaseCms } from '../../lib/supabaseCms'
 import { useAuth } from '../../auth/authContext'
@@ -6,6 +6,7 @@ import { cmsPermissionGroups, type CmsPermission, type CmsPermissionGroup } from
 import '../../cms/tailadmin.css'
 import '../../cms/smg-shell-theme.css'
 import logo from '../../assets/Logo-mark.png'
+import { CmsDashboard } from './CmsDashboard'
 import { ContactInquiriesPage } from './ContactInquiriesPage'
 import { EmployeePage } from './EmployeePage'
 import { PeoplePage } from './PeoplePage'
@@ -13,12 +14,12 @@ import { WorkPage } from './WorkPage'
 import { UserAdministrationPage } from './UserAdministrationPage'
 import { UserAuditLogPage } from './UserAuditLogPage'
 
-type NavItem = { view: CmsPermission; label: string; group: CmsPermissionGroup; render: () => ReactNode }
+type NavItem = { view: CmsPermission; label: string; group: CmsPermissionGroup; render: (target?: string) => ReactNode }
 
 // Each menu item is shown only to users holding the matching permission.
 const navItems: NavItem[] = [
   { view: 'inquiries', label: 'Contact Inquiries', group: 'Operations', render: () => <ContactInquiriesPage /> },
-  { view: 'employees', label: 'Employee', group: 'Operations', render: () => <EmployeePage /> },
+  { view: 'employees', label: 'Employee', group: 'Operations', render: (target) => <EmployeePage key={target ?? 'list'} initialEmployeeId={target} /> },
   { view: 'people', label: 'People', group: 'Content', render: () => <PeoplePage /> },
   { view: 'work', label: 'Work', group: 'Content', render: () => <WorkPage /> },
   { view: 'user_admin', label: 'User Administration', group: 'Configuration', render: () => <UserAdministrationPage /> },
@@ -54,13 +55,12 @@ export function CmsShell() {
   const [signingOut, setSigningOut] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const allowedItems = useMemo(() => navItems.filter((item) => hasPermission(item.view)), [hasPermission])
-  const [selectedView, setSelectedView] = useState<CmsPermission | null>(null)
-  const current = allowedItems.find((item) => item.view === selectedView) ?? allowedItems[0]
-  const [openGroups, setOpenGroups] = useState<OpenGroups>(() => {
-    const stored = readOpenGroups()
-    // The menu holding the page you land on always starts open.
-    return allowedItems[0] ? { ...stored, [allowedItems[0].group]: true } : stored
-  })
+  // The dashboard is the landing page; the logo always leads back to it.
+  const [selectedView, setSelectedView] = useState<CmsPermission | 'dashboard'>('dashboard')
+  const [target, setTarget] = useState<string | undefined>(undefined)
+  const onDashboard = selectedView === 'dashboard' || !allowedItems.some((item) => item.view === selectedView)
+  const current = onDashboard ? undefined : allowedItems.find((item) => item.view === selectedView)
+  const [openGroups, setOpenGroups] = useState<OpenGroups>(() => readOpenGroups())
   const [newInquiries, setNewInquiries] = useState<number | null>(null)
   const canSeeInquiries = hasPermission('inquiries')
 
@@ -82,11 +82,31 @@ export function CmsShell() {
     })
   }
 
-  const selectView = (item: NavItem) => {
+  const selectView = (item: NavItem, nextTarget?: string) => {
     setSelectedView(item.view)
+    setTarget(nextTarget)
     setGroupOpen(item.group, true)
     setSidebarOpen(false)
   }
+
+  const goToDashboard = () => {
+    setSelectedView('dashboard')
+    setTarget(undefined)
+    setSidebarOpen(false)
+  }
+
+  // Links from the dashboard: open a menu, optionally straight to one record.
+  const navigate = useCallback((view: CmsPermission, nextTarget?: string) => {
+    const item = navItems.find((entry) => entry.view === view)
+    if (!item || !hasPermission(view)) return
+    setSelectedView(view)
+    setTarget(nextTarget)
+    setOpenGroups((existing) => {
+      const next = { ...existing, [item.group]: true }
+      writeOpenGroups(next)
+      return next
+    })
+  }, [hasPermission])
 
   async function handleSignOut() {
     if (!supabaseCms) return
@@ -105,8 +125,10 @@ export function CmsShell() {
     <div className="cms-tailadmin cms-shell">
       <button type="button" className={`cms-sidebar-backdrop${sidebarOpen ? ' is-visible' : ''}`} onClick={() => setSidebarOpen(false)} aria-label="Close navigation" />
       <aside className={`cms-sidebar${sidebarOpen ? ' is-open' : ''}`}>
-        <div className="cms-sidebar__brand">
-          <img src={logo} alt="Soul Media Global" className="cms-sidebar__logo-img" />
+        <div className={`cms-sidebar__brand${onDashboard ? ' is-active' : ''}`}>
+          <button type="button" className="cms-sidebar__home" onClick={goToDashboard} aria-current={onDashboard ? 'page' : undefined} title="Dashboard">
+            <img src={logo} alt="Soul Media Global — Dashboard" className="cms-sidebar__logo-img" />
+          </button>
           <button type="button" className="cms-icon-button cms-sidebar__close" onClick={() => setSidebarOpen(false)} aria-label="Close navigation"><X size={20} /></button>
         </div>
         <nav className="cms-sidebar__nav" aria-label="CMS navigation">
@@ -150,17 +172,19 @@ export function CmsShell() {
       <div className="cms-shell__body">
         <div className="cms-mobile-bar">
           <button type="button" className="cms-icon-button" onClick={() => setSidebarOpen(true)} aria-label="Open navigation"><Menu size={20} /></button>
-          <img src={logo} alt="Soul Media Global" />
+          <button type="button" className="cms-sidebar__home" onClick={goToDashboard} title="Dashboard"><img src={logo} alt="Soul Media Global — Dashboard" /></button>
         </div>
         <main className="cms-main">
           {current ? (
             <nav className="cms-breadcrumb" aria-label="Breadcrumb">
+              <button type="button" className="cms-breadcrumb__home" onClick={goToDashboard}>Dashboard</button>
+              <ChevronRight size={14} aria-hidden="true" />
               <span>{current.group}</span>
               <ChevronRight size={14} aria-hidden="true" />
               <span aria-current="page">{current.label}</span>
             </nav>
           ) : null}
-          {current ? current.render() : <p className="cms-state">No menus are assigned to this account.</p>}
+          {current ? current.render(target) : allowedItems.length ? <CmsDashboard onNavigate={navigate} /> : <p className="cms-state">No menus are assigned to this account.</p>}
           {error ? <p className="cms-alert cms-alert--error" role="alert">{error}</p> : null}
         </main>
       </div>

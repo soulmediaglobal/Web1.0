@@ -6,6 +6,55 @@ This changelog starts from the current production baseline. Historical changes b
 
 ---
 
+## [1.16.0] — 2026-12-16
+
+### Status
+
+Implementation Complete / Ray Approved
+
+### Category
+
+Added / Changed
+
+### Summary
+
+CMS dashboard (design D3) as the landing page after sign-in, opened again by clicking the logo.
+
+### Changes
+
+- New `CmsDashboard` page:
+  - Greeting with the user's first name, today's date and a one-line summary (inquiries waiting, contracts ending, sign-ins today).
+  - Inquiry pipeline (total, this month, New/Contacted/Closed bars).
+  - Sign-ins over the last 7 days (bar chart, today in red).
+  - Employees (active, contracts ending within 30 days, documents expiring).
+  - Content (People published, Work published/draft).
+  - Needs attention: new inquiries, contracts and probation ending within 30 days, documents expiring or expired, sorted by urgency; "Open employee" opens that employee's detail directly.
+  - Recent activity (last 5 entries with who did it).
+- Every block is shown only with access to the menu it comes from; a block that fails to load is left out instead of breaking the page.
+- Navigation: the dashboard is the default view; the sidebar logo (and the mobile bar logo) opens it and is highlighted while on it; breadcrumbs start with a clickable "Dashboard"; menus can be opened from the dashboard straight to one employee.
+
+### Files / Areas Affected
+
+- `src/pages/cms/CmsDashboard.tsx`, `src/dashboard/api.ts`
+- `src/pages/cms/CmsShell.tsx`, `src/pages/cms/EmployeePage.tsx`
+- `src/cms/smg-shell-theme.css`
+
+### Testing
+
+- `tsc --noEmit` and ESLint pass.
+- Ray checked the dashboard on `localhost:3000`.
+
+### Known Issues
+
+- Inquiry links open the Contact Inquiries list rather than the specific inquiry.
+
+### Follow-ups
+
+- Prospect monitoring module inside the CMS, with its own dashboard blocks.
+- Code-split the CMS routes and the Three.js scene.
+
+---
+
 ## [1.15.0] — 2026-12-16
 
 ### Status
