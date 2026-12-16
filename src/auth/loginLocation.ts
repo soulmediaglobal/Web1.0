@@ -1,25 +1,32 @@
 import { supabaseCms } from '../lib/supabaseCms'
 
-const LOOKUP_TIMEOUT_MS = 3000
+const POSITION_TIMEOUT_MS = 8000
+
+// The browser's own location (GPS/Wi-Fi), only if the user allows it. Accurate to the city.
+function devicePosition(): Promise<{ latitude: number; longitude: number } | null> {
+  if (typeof navigator === 'undefined' || !navigator.geolocation) return Promise.resolve(null)
+  return new Promise((resolve) => {
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => resolve({ latitude: Number(coords.latitude.toFixed(3)), longitude: Number(coords.longitude.toFixed(3)) }),
+      () => resolve(null),
+      { enableHighAccuracy: false, timeout: POSITION_TIMEOUT_MS, maximumAge: 10 * 60 * 1000 },
+    )
+  })
+}
 
 // IP address and device are recorded by the database when the session is created.
-// The browser only adds the approximate city/country to its own sign-in record.
-// IP-based location in Indonesia is often only accurate to the ISP's region.
-export async function attachLoginLocation() {
-  if (!supabaseCms) return
-  const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), LOOKUP_TIMEOUT_MS)
+// The server then names the city: from the device's location when the user allowed it
+// (askDevice, used right after sign-in), otherwise estimated from the IP address.
+// Coordinates are rounded (~100 m) and only turned into a city name; they are not stored.
+export async function fillLoginLocations({ askDevice = false } = {}): Promise<number> {
+  if (!supabaseCms) return 0
   try {
-    const response = await fetch('https://api.bigdatacloud.net/data/client-info', { signal: controller.signal })
-    if (!response.ok) return
-    const info = await response.json()
-    const city = info?.location?.city || info?.location?.localityName || null
-    const country = info?.location?.country?.name || null
-    if (!city && !country) return
-    await supabaseCms.rpc('cms_set_login_location', { p_city: city, p_country: country })
+    const position = askDevice ? await devicePosition() : null
+    const { data, error } = await supabaseCms.functions.invoke('cms-login-location', { body: position ?? {} })
+    if (error) return 0
+    return typeof data?.filled === 'number' ? data.filled : 0
   } catch {
     // Location is optional; the sign-in itself is already recorded.
-  } finally {
-    clearTimeout(timeout)
+    return 0
   }
 }

@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Button } from '../../cms/components/Button'
+import { LocationCell } from '../../cms/components/LocationCell'
 import { Pagination } from '../../cms/components/Pagination'
 import { cmsPermissionMeta } from '../../cms/permissions'
 import { deviceDetail, deviceLabel, parseUserAgent } from '../../cms/userAgent'
 import { AUDIT_PAGE_SIZE, listActivity, listCmsUsers, listLoginHistory, loginStats, type LoginStats } from '../../users/api'
-import { formatDateTime, formatLocation, humanizeField } from '../../users/format'
+import { fillLoginLocations } from '../../auth/loginLocation'
+import { formatDateTime, humanizeField } from '../../users/format'
 import type { ActivityRecord, CmsUser, LoginRecord, Paged } from '../../users/types'
 
 type Tab = 'logins' | 'activity'
@@ -43,6 +45,14 @@ export function UserAuditLogPage() {
     return () => { active = false }
   }, [])
 
+  // Fill in any missing sign-in locations, then reload the list if something changed.
+  const [locationsVersion, setLocationsVersion] = useState(0)
+  useEffect(() => {
+    let active = true
+    fillLoginLocations().then((filled) => { if (active && filled > 0) setLocationsVersion((value) => value + 1) })
+    return () => { active = false }
+  }, [])
+
   useEffect(() => {
     let active = true
     const request = tab === 'logins' ? listLoginHistory(page) : listActivity(page)
@@ -51,14 +61,14 @@ export function UserAuditLogPage() {
       .catch(() => { if (active) setError(tab === 'logins' ? 'Unable to load sign-in history.' : 'Unable to load content activity.') })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [tab, page])
+  }, [tab, page, locationsVersion])
 
   const changeTab = (nextTab: Tab) => { if (nextTab === tab) return; setLoading(true); setError(null); setTab(nextTab); setPage(1) }
   const changePage = (nextPage: number) => { setLoading(true); setError(null); setPage(nextPage) }
   const current = tab === 'logins' ? logins : activity
 
   return <section>
-    <div className="cms-page-heading"><p className="cms-eyebrow">Configuration</p><h1>User Audit Log</h1><p>Every CMS sign-in, recorded by the database with IP address and device, and every change made to People, Work and Contact Inquiries.</p></div>
+    <div className="cms-page-heading"><h1>User Audit Log</h1><p>Every CMS sign-in, recorded by the database with IP address and device, and every change made to People, Work and Contact Inquiries.</p></div>
 
     <dl className="cms-stat-grid">
       <div className="cms-stat-card"><dt>Total sign-ins</dt><dd>{stats?.total ?? '…'}</dd></div>
@@ -79,7 +89,7 @@ export function UserAuditLogPage() {
 
     {tab === 'logins' && logins ? <>
       <div className="cms-table-wrap"><table className="cms-table cms-audit-table"><thead><tr><th>User</th><th>Device</th><th>Device · Browser</th><th>IP address</th><th>Location</th><th>Signed in</th></tr></thead><tbody>
-        {logins.rows.length ? logins.rows.map((row) => { const parsed = parseUserAgent(row.user_agent); return <tr key={row.id} className="is-static"><UserCell userId={row.user_id} users={users} /><td><span className={`cms-chip cms-chip--${parsed.deviceType ?? 'unknown'}`}>{deviceLabel(parsed)}</span><span>{parsed.os ?? 'Unknown OS'}</span></td><td>{deviceDetail(parsed)}</td><td>{row.ip_address ?? '—'}</td><td>{formatLocation(row.city, row.country)}</td><td>{formatDateTime(row.logged_in_at)}</td></tr> }) : <tr className="is-static"><td colSpan={6}>No sign-ins recorded yet.</td></tr>}
+        {logins.rows.length ? logins.rows.map((row) => { const parsed = parseUserAgent(row.user_agent); return <tr key={row.id} className="is-static"><UserCell userId={row.user_id} users={users} /><td><span className={`cms-chip cms-chip--${parsed.deviceType ?? 'unknown'}`}>{deviceLabel(parsed)}</span><span>{parsed.os ?? 'Unknown OS'}</span></td><td>{deviceDetail(parsed)}</td><td>{row.ip_address ?? '—'}</td><LocationCell row={row} /><td>{formatDateTime(row.logged_in_at)}</td></tr> }) : <tr className="is-static"><td colSpan={6}>No sign-ins recorded yet.</td></tr>}
       </tbody></table></div>
       <Pagination page={page} total={logins.total} pageSize={AUDIT_PAGE_SIZE} onPage={changePage} disabled={loading} />
     </> : null}

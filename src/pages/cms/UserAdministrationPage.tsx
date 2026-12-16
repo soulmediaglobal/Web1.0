@@ -5,8 +5,8 @@ import { Button } from '../../cms/components/Button'
 import { InputField } from '../../cms/components/InputField'
 import { PermissionPicker } from '../../cms/components/PermissionPicker'
 import { SessionHistory } from '../../cms/components/SessionHistory'
-import { cmsPermissionMeta, type CmsPermission } from '../../cms/permissions'
-import { createCmsUser, lastActivityAt, listCmsUsers, listLastLogins, listRecentLogins, signOutEverywhere, updateCmsUser } from '../../users/api'
+import { cmsPermissionMeta, cmsPermissions, type CmsPermission } from '../../cms/permissions'
+import { clearLocalSession, createCmsUser, lastActivityAt, listCmsUsers, listLastLogins, listRecentLogins, signOutUserEverywhere, updateCmsUser } from '../../users/api'
 import { formatDateTime } from '../../users/format'
 import type { CmsUser, CmsUserInput, LastLogin, LoginRecord } from '../../users/types'
 
@@ -25,7 +25,8 @@ function validateProfile(values: { username: string; full_name: string; permissi
 }
 
 function AccessChips({ permissions }: { permissions: CmsPermission[] }) {
-  return <div className="cms-chip-row">{permissions.map((permission) => <span key={permission} className="cms-chip">{cmsPermissionMeta[permission].label}</span>)}</div>
+  if (permissions.length === cmsPermissions.length) return <div className="cms-chip-row"><span className="cms-chip cms-chip--full">Full access</span></div>
+  return <div className="cms-chip-row">{cmsPermissions.filter((permission) => permissions.includes(permission)).map((permission) => <span key={permission} className="cms-chip">{cmsPermissionMeta[permission].label}</span>)}</div>
 }
 
 function CreateUserForm({ onCancel, onCreated }: { onCancel: () => void; onCreated: (user: CmsUser) => void }) {
@@ -76,6 +77,7 @@ function UserDetail({ user, isSelf, lastLogin, onBack, onSaved }: { user: CmsUse
   const [sessionsError, setSessionsError] = useState<string | null>(null)
   const [confirmSignOut, setConfirmSignOut] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
+  const [signOutResult, setSignOutResult] = useState<string | null>(null)
 
   useEffect(() => {
     let active = true
@@ -106,8 +108,16 @@ function UserDetail({ user, isSelf, lastLogin, onBack, onSaved }: { user: CmsUse
   }
 
   async function handleSignOutEverywhere() {
-    setSigningOut(true)
-    try { await signOutEverywhere() } catch { setSessionsError('Unable to sign out everywhere. Please try again.'); setSigningOut(false); setConfirmSignOut(false) }
+    setSigningOut(true); setSessionsError(null); setSignOutResult(null)
+    try {
+      const ended = await signOutUserEverywhere(user.user_id)
+      if (isSelf) { await clearLocalSession(); return }
+      setSignOutResult(ended ? `${user.full_name} was signed out of ${ended} session${ended === 1 ? '' : 's'} on every device and must sign in again.` : `${user.full_name} had no open sessions.`)
+    } catch (error) {
+      setSessionsError(error instanceof Error ? error.message : 'Unable to sign this user out. Please try again.')
+    } finally {
+      setSigningOut(false); setConfirmSignOut(false)
+    }
   }
 
   return <section>
@@ -139,11 +149,12 @@ function UserDetail({ user, isSelf, lastLogin, onBack, onSaved }: { user: CmsUse
       </dl>
       {sessionsError ? <p className="cms-alert cms-alert--error" role="alert">{sessionsError}</p> : null}
       {sessions ? <SessionHistory rows={sessions} /> : !sessionsError ? <p className="cms-state" role="status">Loading sign-ins…</p> : null}
+      {signOutResult ? <p className="cms-alert cms-alert--success" role="status">{signOutResult}</p> : null}
       <div className="cms-form-actions cms-form-actions--split">
-        <p className="cms-input-hint">{isSelf ? 'Signs this account out of every browser and device, including this one.' : 'Sign out all is only available on your own account. To cut off another user, set them to Inactive.'}</p>
-        {isSelf && confirmSignOut
-          ? <div className="cms-inline-confirm"><Button variant="outline" onClick={() => setConfirmSignOut(false)} disabled={signingOut}>Cancel</Button><Button onClick={handleSignOutEverywhere} disabled={signingOut} startIcon={<LogOut size={16} />}>{signingOut ? 'Signing out…' : 'Yes, sign out everywhere'}</Button></div>
-          : <Button variant="outline" onClick={() => setConfirmSignOut(true)} disabled={!isSelf} startIcon={<LogOut size={16} />}>Sign out all</Button>}
+        <p className="cms-input-hint">{isSelf ? 'Signs your account out of every browser and device, including this one.' : `Signs ${user.full_name} out of every browser and device right away. Their account stays active, so they can sign in again; set them to Inactive to block access.`}</p>
+        {confirmSignOut
+          ? <div className="cms-inline-confirm"><Button variant="outline" onClick={() => setConfirmSignOut(false)} disabled={signingOut}>Cancel</Button><Button onClick={handleSignOutEverywhere} disabled={signingOut} startIcon={<LogOut size={16} />}>{signingOut ? 'Signing out…' : isSelf ? 'Yes, sign me out everywhere' : 'Yes, sign out everywhere'}</Button></div>
+          : <Button variant="outline" onClick={() => { setSignOutResult(null); setConfirmSignOut(true) }} startIcon={<LogOut size={16} />}>Sign out from all devices</Button>}
       </div>
     </section>
   </section>
@@ -179,7 +190,7 @@ export function UserAdministrationPage() {
   if (mode.kind === 'detail') return <UserDetail key={mode.user.user_id} user={mode.user} isSelf={mode.user.user_id === currentUser?.id} lastLogin={lastLogins[mode.user.user_id]} onBack={() => setMode({ kind: 'list' })} onSaved={(saved) => { upsert(saved); setMode({ kind: 'list' }); setSuccess(`${saved.full_name} was saved successfully.`) }} />
 
   return <section>
-    <div className="cms-page-heading cms-page-heading--actions"><div><p className="cms-eyebrow">Configuration</p><h1>User Administration</h1><p>Add CMS users and decide which menus each of them can open. Access is enforced by the database, not only by hiding menus.</p></div><Button onClick={() => { setSuccess(null); setMode({ kind: 'create' }) }} startIcon={<Plus size={17} />}>Add user</Button></div>
+    <div className="cms-page-heading cms-page-heading--actions"><div><h1>User Administration</h1><p>Add CMS users and decide which menus each of them can open. Access is enforced by the database, not only by hiding menus.</p></div><Button onClick={() => { setSuccess(null); setMode({ kind: 'create' }) }} startIcon={<Plus size={17} />}>Add user</Button></div>
     {success ? <p className="cms-alert cms-alert--success cms-page-alert" role="status">{success}</p> : null}
     {error ? <div className="cms-state-group"><p className="cms-alert cms-alert--error" role="alert">{error}</p><Button variant="outline" onClick={() => void load()}>Try again</Button></div> : null}
     {loading ? <p className="cms-state" role="status">Loading users…</p> : null}

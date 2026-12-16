@@ -4,7 +4,7 @@ import type { ActivityRecord, CmsUser, CmsUserInput, CmsUserUpdate, LastLogin, L
 
 export const AUDIT_PAGE_SIZE = 20
 const userColumns = 'user_id,username,full_name,email,permissions,is_active,created_at,updated_at'
-const loginColumns = 'id,user_id,ip_address,user_agent,city,country,logged_in_at'
+const loginColumns = 'id,user_id,ip_address,user_agent,city,country,location_source,logged_in_at'
 const activityColumns = 'id,user_id,area,action,entity_id,entity_label,changed_fields,created_at'
 const mobilePatterns = ['%Mobi%', '%Android%', '%iPhone%', '%iPad%', '%iPod%']
 
@@ -101,7 +101,15 @@ export async function loginStats(): Promise<LoginStats> {
   return { total, today, lastSevenDays, mobile, unknown, desktop: Math.max(0, total - mobile - unknown) }
 }
 
-export async function signOutEverywhere() {
-  const { error } = await client().auth.signOut({ scope: 'global' })
-  if (error) throw error
+// Ends every session of a CMS user on every device; their CMS data access stops at once.
+// Allowed for users with User Administration access, or for your own account.
+export async function signOutUserEverywhere(userId: string): Promise<number> {
+  const { data, error } = await client().rpc('cms_sign_out_user_everywhere', { p_user_id: userId })
+  if (error) throw new Error(error.message)
+  return typeof data === 'number' ? data : 0
+}
+
+// After ending your own sessions, clear this browser's copy too (the server session is already gone).
+export async function clearLocalSession() {
+  await client().auth.signOut({ scope: 'local' })
 }

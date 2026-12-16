@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router-dom'
 import { supabaseCms, supabaseCmsConfigurationError } from '../../lib/supabaseCms'
 import { useAuth } from '../../auth/authContext'
-import { attachLoginLocation } from '../../auth/loginLocation'
+import { fillLoginLocations } from '../../auth/loginLocation'
 import { Button } from '../../cms/components/Button'
 import { CmsAuthLayout } from '../../cms/components/CmsAuthLayout'
 import { InputField } from '../../cms/components/InputField'
@@ -49,7 +49,7 @@ export function CmsLoginPage() {
     if (error) {
       setMessage('Invalid email/username or password.')
     } else {
-      void attachLoginLocation()
+      void fillLoginLocations({ askDevice: true })
     }
 
     setSubmitting(false)
