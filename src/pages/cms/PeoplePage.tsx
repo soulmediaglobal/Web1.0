@@ -107,7 +107,7 @@ export function PeoplePage() {
 
   const groupLabel = group === 'founder' ? 'Founder' : 'Team member'
   return <section>
-    <div className="cms-page-heading cms-page-heading--actions"><div><p className="cms-eyebrow">About content</p><h1>People</h1><p>Manage Founder leadership and the Team roster from one protected content area.</p></div><Button onClick={() => { setSuccess(null); setEditing(null) }} startIcon={<Plus size={17} />}>Add {groupLabel}</Button></div>
+    <div className="cms-page-heading cms-page-heading--actions"><div><h1>People</h1><p>Manage Founder leadership and the Team roster from one protected content area.</p></div><Button onClick={() => { setSuccess(null); setEditing(null) }} startIcon={<Plus size={17} />}>Add {groupLabel}</Button></div>
     <div className="cms-tabs" role="tablist" aria-label="People groups"><button type="button" role="tab" aria-selected={group === 'founder'} className={group === 'founder' ? 'is-active' : ''} onClick={() => changeGroup('founder')}>Founders</button><button type="button" role="tab" aria-selected={group === 'team'} className={group === 'team' ? 'is-active' : ''} onClick={() => changeGroup('team')}>Team</button></div>
     {success ? <p className="cms-alert cms-alert--success" role="status">{success}</p> : null}
     {error ? <div className="cms-state-group"><p className="cms-alert cms-alert--error" role="alert">{error}</p><Button variant="outline" onClick={() => void load(group)}>Try again</Button></div> : null}

@@ -70,7 +70,7 @@ export function ContactInquiriesPage() {
 
   return (
     <section>
-      <div className="cms-page-heading"><p className="cms-eyebrow">Operations</p><h1>Contact Inquiries</h1><p>Review incoming contact requests and keep their follow-up status current.</p></div>
+      <div className="cms-page-heading cms-page-heading--actions"><div><h1>Contact Inquiries</h1><p>Review incoming contact requests and keep their follow-up status current.</p></div>{!loading && !error ? <dl className="cms-heading-stats"><div><dt>Total</dt><dd>{inquiries.length}</dd></div><div><dt>New</dt><dd className="is-accent">{inquiries.filter((inquiry) => inquiry.status === 'new').length}</dd></div><div><dt>Contacted</dt><dd>{inquiries.filter((inquiry) => inquiry.status === 'contacted').length}</dd></div><div><dt>Closed</dt><dd>{inquiries.filter((inquiry) => inquiry.status === 'closed').length}</dd></div></dl> : null}</div>
       {error ? <p className="cms-alert cms-alert--error" role="alert">{error}</p> : null}
       {loading ? <p className="cms-state" role="status">Loading inquiries…</p> : null}
       {!loading && !error && inquiries.length === 0 ? <section className="cms-empty-card"><div className="cms-empty-card__icon"><Inbox size={28} /></div><div><h2>No inquiries yet</h2><p>New public contact submissions will appear here.</p></div></section> : null}

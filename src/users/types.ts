@@ -28,6 +28,7 @@ export type LoginRecord = {
   user_agent: string | null
   city: string | null
   country: string | null
+  location_source: 'device' | 'ip' | null
   logged_in_at: string
 }
 

@@ -1,28 +1,50 @@
-import { useMemo, useState, type ReactNode } from 'react'
-import { BriefcaseBusiness, History, Inbox, LogOut, Menu, PanelLeftClose, UserCog, Users, X } from 'lucide-react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Activity, ChevronDown, ChevronRight, Layers, LogOut, Menu, Settings, X } from 'lucide-react'
 import { supabaseCms } from '../../lib/supabaseCms'
 import { useAuth } from '../../auth/authContext'
-import { Button } from '../../cms/components/Button'
 import { cmsPermissionGroups, type CmsPermission, type CmsPermissionGroup } from '../../cms/permissions'
 import '../../cms/tailadmin.css'
 import '../../cms/smg-shell-theme.css'
-import logo from '../../assets/Logo.png'
+import logo from '../../assets/Logo-mark.png'
 import { ContactInquiriesPage } from './ContactInquiriesPage'
 import { PeoplePage } from './PeoplePage'
 import { WorkPage } from './WorkPage'
 import { UserAdministrationPage } from './UserAdministrationPage'
 import { UserAuditLogPage } from './UserAuditLogPage'
 
-type NavItem = { view: CmsPermission; label: string; group: CmsPermissionGroup; icon: ReactNode; render: () => ReactNode }
+type NavItem = { view: CmsPermission; label: string; group: CmsPermissionGroup; render: () => ReactNode }
 
-// Each menu is shown only to users holding the matching permission.
+// Each menu item is shown only to users holding the matching permission.
 const navItems: NavItem[] = [
-  { view: 'inquiries', label: 'Contact Inquiries', group: 'Operations', icon: <Inbox size={20} />, render: () => <ContactInquiriesPage /> },
-  { view: 'people', label: 'People', group: 'Content', icon: <Users size={20} />, render: () => <PeoplePage /> },
-  { view: 'work', label: 'Work', group: 'Content', icon: <BriefcaseBusiness size={20} />, render: () => <WorkPage /> },
-  { view: 'user_admin', label: 'User Administration', group: 'Configuration', icon: <UserCog size={20} />, render: () => <UserAdministrationPage /> },
-  { view: 'audit_log', label: 'User Audit Log', group: 'Configuration', icon: <History size={20} />, render: () => <UserAuditLogPage /> },
+  { view: 'inquiries', label: 'Contact Inquiries', group: 'Operations', render: () => <ContactInquiriesPage /> },
+  { view: 'people', label: 'People', group: 'Content', render: () => <PeoplePage /> },
+  { view: 'work', label: 'Work', group: 'Content', render: () => <WorkPage /> },
+  { view: 'user_admin', label: 'User Administration', group: 'Configuration', render: () => <UserAdministrationPage /> },
+  { view: 'audit_log', label: 'User Audit Log', group: 'Configuration', render: () => <UserAuditLogPage /> },
 ]
+
+const groupIcons: Record<CmsPermissionGroup, ReactNode> = {
+  Operations: <Activity size={18} />,
+  Content: <Layers size={18} />,
+  Configuration: <Settings size={18} />,
+}
+
+// Which menus are expanded is remembered per browser.
+const NAV_STORAGE_KEY = 'smg-cms-nav-open'
+type OpenGroups = Partial<Record<CmsPermissionGroup, boolean>>
+
+function readOpenGroups(): OpenGroups {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(NAV_STORAGE_KEY) ?? '{}')
+    return parsed && typeof parsed === 'object' ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+function writeOpenGroups(value: OpenGroups) {
+  try { localStorage.setItem(NAV_STORAGE_KEY, JSON.stringify(value)) } catch { /* storage unavailable: keep in memory only */ }
+}
 
 export function CmsShell() {
   const { user, profile, hasPermission } = useAuth()
@@ -32,7 +54,37 @@ export function CmsShell() {
   const allowedItems = useMemo(() => navItems.filter((item) => hasPermission(item.view)), [hasPermission])
   const [selectedView, setSelectedView] = useState<CmsPermission | null>(null)
   const current = allowedItems.find((item) => item.view === selectedView) ?? allowedItems[0]
-  const selectView = (nextView: CmsPermission) => { setSelectedView(nextView); setSidebarOpen(false) }
+  const [openGroups, setOpenGroups] = useState<OpenGroups>(() => {
+    const stored = readOpenGroups()
+    // The menu holding the page you land on always starts open.
+    return allowedItems[0] ? { ...stored, [allowedItems[0].group]: true } : stored
+  })
+  const [newInquiries, setNewInquiries] = useState<number | null>(null)
+  const canSeeInquiries = hasPermission('inquiries')
+
+  // Badge with the number of new contact inquiries, refreshed whenever the page changes.
+  useEffect(() => {
+    if (!canSeeInquiries || !supabaseCms) return
+    let active = true
+    void supabaseCms.from('contact_inquiries').select('id', { count: 'exact', head: true }).eq('status', 'new')
+      .then(({ count, error: countError }) => { if (active && !countError) setNewInquiries(count ?? 0) })
+    return () => { active = false }
+  }, [canSeeInquiries, current?.view])
+
+  const isGroupOpen = (group: CmsPermissionGroup) => openGroups[group] ?? true
+  const setGroupOpen = (group: CmsPermissionGroup, open: boolean) => {
+    setOpenGroups((existing) => {
+      const next = { ...existing, [group]: open }
+      writeOpenGroups(next)
+      return next
+    })
+  }
+
+  const selectView = (item: NavItem) => {
+    setSelectedView(item.view)
+    setGroupOpen(item.group, true)
+    setSidebarOpen(false)
+  }
 
   async function handleSignOut() {
     if (!supabaseCms) return
@@ -45,6 +97,8 @@ export function CmsShell() {
     }
   }
 
+  const displayName = profile?.full_name ?? user?.email ?? 'CMS user'
+
   return (
     <div className="cms-tailadmin cms-shell">
       <button type="button" className={`cms-sidebar-backdrop${sidebarOpen ? ' is-visible' : ''}`} onClick={() => setSidebarOpen(false)} aria-label="Close navigation" />
@@ -54,37 +108,56 @@ export function CmsShell() {
           <button type="button" className="cms-icon-button cms-sidebar__close" onClick={() => setSidebarOpen(false)} aria-label="Close navigation"><X size={20} /></button>
         </div>
         <nav className="cms-sidebar__nav" aria-label="CMS navigation">
-          {cmsPermissionGroups.map((group, index) => {
+          {cmsPermissionGroups.map((group) => {
             const items = allowedItems.filter((item) => item.group === group)
             if (!items.length) return null
+            const open = isGroupOpen(group)
+            const holdsCurrent = items.some((item) => item.view === current?.view)
+            const panelId = `cms-nav-${group.toLowerCase()}`
             return (
-              <div key={group}>
-                <p className={`cms-sidebar__label${index > 0 ? ' cms-sidebar__label--section' : ''}`}>{group}</p>
-                {items.map((item) => (
-                  <button key={item.view} type="button" className={`cms-sidebar__item${current?.view === item.view ? ' is-active' : ''}`} aria-current={current?.view === item.view ? 'page' : undefined} onClick={() => selectView(item.view)}>
-                    {item.icon}<span>{item.label}</span>
-                  </button>
-                ))}
+              <div key={group} className={`cms-nav-group${open ? '' : ' is-collapsed'}`}>
+                <button type="button" className="cms-nav-group__toggle" aria-expanded={open} aria-controls={panelId} onClick={() => setGroupOpen(group, !open)}>
+                  <span className="cms-nav-group__icon">{groupIcons[group]}</span>
+                  <span className="cms-nav-group__label">{group}</span>
+                  {!open && holdsCurrent ? <span className="cms-nav-group__dot" title="The page you are on is in this menu" /> : null}
+                  <span className="cms-nav-group__count" aria-label={`${items.length} items`}>{items.length}</span>
+                  <span className="cms-nav-group__chevron" aria-hidden="true"><ChevronDown size={16} /></span>
+                </button>
+                <div id={panelId} className="cms-nav-group__items" hidden={!open}>
+                  {items.map((item) => {
+                    const active = current?.view === item.view
+                    return (
+                      <button key={item.view} type="button" className={`cms-sidebar__item${active ? ' is-active' : ''}`} aria-current={active ? 'page' : undefined} onClick={() => selectView(item)}>
+                        <span>{item.label}</span>
+                        {item.view === 'inquiries' && newInquiries ? <span className="cms-nav-badge" aria-label={`${newInquiries} new`}>{newInquiries}</span> : null}
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
             )
           })}
         </nav>
         <div className="cms-sidebar__footer">
-          <p>Authenticated as</p>
-          <strong>{profile?.full_name ?? user?.email ?? 'CMS user'}</strong>
-          <span>{profile ? `@${profile.username}` : user?.email}</span>
+          <span className="cms-user-avatar" aria-hidden="true">{displayName.trim().charAt(0).toUpperCase()}</span>
+          <span className="cms-user-meta"><strong>{displayName}</strong><span>{profile ? `@${profile.username}` : user?.email}</span></span>
+          <button type="button" className="cms-icon-button" onClick={handleSignOut} disabled={signingOut} aria-label={signingOut ? 'Signing out' : 'Sign out'} title="Sign out"><LogOut size={16} /></button>
         </div>
       </aside>
 
       <div className="cms-shell__body">
-        <header className="cms-header">
-          <button type="button" className="cms-icon-button cms-header__menu" onClick={() => setSidebarOpen(true)} aria-label="Open navigation"><Menu size={22} /></button>
-          <div className="cms-header__context"><PanelLeftClose size={18} /><span>{current?.label ?? 'CMS'}</span></div>
-          <Button variant="outline" onClick={handleSignOut} disabled={signingOut} startIcon={<LogOut size={17} />}>
-            {signingOut ? 'Signing out...' : 'Sign Out'}
-          </Button>
-        </header>
+        <div className="cms-mobile-bar">
+          <button type="button" className="cms-icon-button" onClick={() => setSidebarOpen(true)} aria-label="Open navigation"><Menu size={20} /></button>
+          <img src={logo} alt="Soul Media Global" />
+        </div>
         <main className="cms-main">
+          {current ? (
+            <nav className="cms-breadcrumb" aria-label="Breadcrumb">
+              <span>{current.group}</span>
+              <ChevronRight size={14} aria-hidden="true" />
+              <span aria-current="page">{current.label}</span>
+            </nav>
+          ) : null}
           {current ? current.render() : <p className="cms-state">No menus are assigned to this account.</p>}
           {error ? <p className="cms-alert cms-alert--error" role="alert">{error}</p> : null}
         </main>

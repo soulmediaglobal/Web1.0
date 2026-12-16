@@ -1,5 +1,6 @@
 import { deviceDetail, deviceLabel, parseUserAgent } from '../userAgent'
-import { formatDateTime, formatLocation } from '../../users/format'
+import { formatDateTime } from '../../users/format'
+import { LocationCell } from './LocationCell'
 import type { LoginRecord } from '../../users/types'
 
 // A sign-in record is an audit entry, not a live session: no "online" or "active now" labels.
@@ -16,7 +17,7 @@ export function SessionHistory({ rows, emptyText = 'No sign-ins recorded yet.' }
                 <td><span className={`cms-chip cms-chip--${parsed.deviceType ?? 'unknown'}`}>{deviceLabel(parsed)}</span><span>{parsed.os ?? 'Unknown OS'}</span></td>
                 <td>{deviceDetail(parsed)}</td>
                 <td>{row.ip_address ?? '—'}</td>
-                <td>{formatLocation(row.city, row.country)}</td>
+                <LocationCell row={row} />
                 <td>{formatDateTime(row.logged_in_at)}</td>
               </tr>
             )

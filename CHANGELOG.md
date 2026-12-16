@@ -6,6 +6,64 @@ This changelog starts from the current production baseline. Historical changes b
 
 ---
 
+## [1.12.0] — 2026-12-16
+
+### Status
+
+Implementation Complete / Ray Approved
+
+### Category
+
+Added / Changed / Fixed / Security
+
+### Summary
+
+Reworked the CMS sidebar and page hierarchy (Phase 1 of the CMS UX pass), made access tags and the access picker consistent with select/deselect all, let user admins sign any CMS user out of every device with immediate effect, and made sign-in locations accurate.
+
+### Changes
+
+- Sidebar (design option B2): top header removed; collapsible menu groups (Operations, Content, Configuration) shown as dark bands with a red marker, larger than their sub-menu items; open/closed state remembered per browser; a red dot marks a closed group that holds the current page; "new inquiries" count badge on Contact Inquiries; user block (initial, full name, @username, sign-out) at the bottom; mobile top bar and breadcrumb (menu › page).
+- Logo: added a tightly cropped `src/assets/Logo-mark.png` (the original has large transparent margins, so it rendered tiny); the sidebar logo is now 56px tall and centered.
+- Page headings: smaller page titles, a divider under each heading, page-level eyebrows removed; Contact Inquiries shows Total/New/Contacted/Closed in the heading.
+- Access tags: one fixed size for every chip; a single "Full access" chip when a user has all menus.
+- Access picker: one row per menu in a fixed grid, grouped by area, with "Select all" and per-group check/uncheck (including the partly-selected state); locked access (e.g. your own User Administration) cannot be removed.
+- Sign out from all devices: available on every user's detail page for users with User Administration access (previously only for your own account). New RPC `cms_sign_out_user_everywhere` ends all of that user's sessions; `cms_has_permission` now also requires the caller's session to still exist, so the signed-out user loses CMS data access at once instead of when their access token expires (up to 1 hour). The account stays active; Inactive still blocks sign-in.
+- Sign-in sessions have no time limit (unchanged, confirmed): users stay signed in until they sign out, are signed out by an admin, or are deactivated.
+- Sign-in location:
+  - New Edge Function `cms-login-location` looks locations up server-side, so browser blockers (Brave Shields blocked the previous BigDataCloud call, leaving locations empty) no longer stop it.
+  - Right after sign-in the browser asks for the device location; if allowed, the rounded coordinates are turned into a city with OpenStreetMap Nominatim (coordinates are not stored) and marked as source `device`.
+  - Otherwise the city is estimated from the recorded IP address (ipapi.co, fallback ipwho.is), marked `ip` and shown with an "approx." tag. Opening the User Audit Log also fills in older sign-ins without a location.
+  - New column `login_history.location_source`.
+  - Location is shown as city on top and the country smaller below.
+
+### Files / Areas Affected
+
+- `src/pages/cms/CmsShell.tsx`, `src/pages/cms/CmsLoginPage.tsx`, `src/pages/cms/ContactInquiriesPage.tsx`, `src/pages/cms/PeoplePage.tsx`, `src/pages/cms/WorkPage.tsx`, `src/pages/cms/UserAdministrationPage.tsx`, `src/pages/cms/UserAuditLogPage.tsx`
+- `src/cms/smg-shell-theme.css`, `src/cms/components/PermissionPicker.tsx`, `src/cms/components/SessionHistory.tsx`, `src/cms/components/LocationCell.tsx`
+- `src/auth/loginLocation.ts`, `src/users/api.ts`, `src/users/types.ts`, `src/users/format.ts`
+- `src/assets/Logo-mark.png`
+- `supabase/migrations/20261216150000_cms_sign_out_user_everywhere.sql`, `supabase/migrations/20261216160000_login_history_location_source.sql`
+- `supabase/functions/cms-login-location/`
+
+### Testing
+
+- `tsc --noEmit` and ESLint pass; `cms-login-location` type-checked with Deno.
+- Migrations tested on the local PostgreSQL shim on top of all existing migrations: an editor cannot sign out another user; a user admin ends both of an editor's sessions; the editor's old access token then sees no CMS data while the admin keeps access.
+- Applied to the linked Supabase project (`db push` for both migrations, `functions deploy cms-login-location`); Ray verified the new sidebar, logo and IP-based locations on `localhost:3000`.
+
+### Known Issues
+
+- IP-based location is often wrong in Indonesia (ISP or VPN relay city); it is labelled "approx." and replaced by the device location only when the user allows it at sign-in. Sign-ins recorded before this change keep their IP estimate.
+- `cms_set_login_location` (browser-side location from 1.11.0) is no longer called; left in place, can be dropped later.
+- Device-location sign-in test on localhost still pending.
+
+### Follow-ups
+
+- CMS dashboard page opened from the logo (3 design options D1–D3 prepared, awaiting Ray's choice).
+- CMS UX Phases 2–4.
+
+---
+
 ## [1.11.0] — 2026-12-16
 
 ### Status
