@@ -469,3 +469,72 @@
   .cms-shell .cms-tabs button { flex: 0 0 auto; min-width: 0; }
   .cms-shell .cms-document-actions { justify-content: flex-start; }
 }
+
+/* ==========================================================================
+   Dashboard (design D3) and logo link
+   ========================================================================== */
+.cms-shell .cms-sidebar__home { display: grid; place-items: center; border: 0; background: none; padding: .25rem; cursor: pointer; }
+.cms-shell .cms-sidebar__home:focus-visible { outline: 2px solid var(--smg-salmon); outline-offset: 2px; }
+.cms-shell .cms-sidebar__brand.is-active { background: rgba(208, 25, 15, .06); box-shadow: inset 0 -2px 0 var(--smg-red); }
+.cms-shell .cms-mobile-bar .cms-sidebar__home { padding: 0; }
+.cms-shell .cms-breadcrumb__home { border: 0; background: none; padding: 0; color: inherit; font: inherit; cursor: pointer; }
+.cms-shell .cms-breadcrumb__home:hover { color: #ffffff; text-decoration: underline; }
+
+.cms-shell .cms-dash__hero { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.25rem 2rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--smg-line); }
+.cms-shell .cms-dash__hero h1 { margin: .625rem 0 0; color: #ffffff; font-family: var(--smg-display); font-size: clamp(2.75rem, 5vw, 4rem); font-weight: 400; line-height: .95; letter-spacing: .015em; text-transform: uppercase; }
+.cms-shell .cms-dash__hero h1 span { color: #ff5a4d; }
+.cms-shell .cms-dash__summary { max-width: 340px; margin: 0; color: var(--ink-3); font-size: var(--t-body); line-height: 1.6; text-align: right; }
+.cms-shell .cms-dash__label { margin: 0; color: var(--ink-3); font-family: var(--smg-mono); font-size: var(--t-label); letter-spacing: .16em; text-transform: uppercase; }
+
+.cms-shell .cms-dash__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; margin-top: 1.5rem; }
+.cms-shell .cms-dash__card { display: flex; flex-direction: column; gap: .875rem; min-width: 0; border: 1px solid var(--smg-line); background: #0e0e0e; padding: 1.25rem; }
+.cms-shell .cms-dash__card--wide { grid-column: span 2; }
+.cms-shell .cms-dash__card > .cms-link-button { margin-top: auto; }
+
+.cms-shell .cms-dash__big { margin: 0; color: #ffffff; font-family: var(--smg-display); font-size: 2.5rem; line-height: 1; }
+.cms-shell .cms-dash__big small { color: var(--ink-3); font-family: 'Inter', sans-serif; font-size: var(--t-small); }
+.cms-shell .cms-dash__bar { display: grid; grid-template-columns: 84px minmax(0, 1fr) 28px; align-items: center; gap: .75rem; color: var(--ink-2); font-size: var(--t-small); }
+.cms-shell .cms-dash__bar strong { color: #ffffff; font-family: var(--smg-mono); font-size: .75rem; text-align: right; }
+.cms-shell .cms-dash__track { height: 10px; background: rgba(229, 226, 225, .06); }
+.cms-shell .cms-dash__track span { display: block; height: 100%; min-width: 2px; }
+.cms-shell .cms-dash__track .is-new { background: var(--smg-red); }
+.cms-shell .cms-dash__track .is-contacted { background: var(--smg-salmon); }
+.cms-shell .cms-dash__track .is-closed { background: #6b6765; }
+
+.cms-shell .cms-dash__chart { display: flex; gap: .5rem; }
+.cms-shell .cms-dash__chart > div { display: flex; flex: 1; flex-direction: column; align-items: center; gap: .375rem; }
+.cms-shell .cms-dash__chart strong { color: var(--ink-3); font-family: var(--smg-mono); font-size: .6875rem; font-weight: 400; }
+.cms-shell .cms-dash__chart small { color: var(--ink-3); font-family: var(--smg-mono); font-size: .625rem; letter-spacing: .1em; text-transform: uppercase; }
+.cms-shell .cms-dash__column { display: flex; width: 100%; height: 120px; align-items: flex-end; }
+.cms-shell .cms-dash__column span { display: block; width: 100%; background: #3a3636; }
+.cms-shell .cms-dash__chart .is-today strong { color: #ffffff; }
+.cms-shell .cms-dash__chart .is-today .cms-dash__column span { background: var(--smg-red); }
+
+.cms-shell .cms-dash__list { display: grid; gap: .875rem; margin: 0; }
+.cms-shell .cms-dash__list > div { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.cms-shell .cms-dash__list dt { color: var(--ink-2); font-size: var(--t-body); }
+.cms-shell .cms-dash__list dd { margin: 0; color: #ffffff; font-family: var(--smg-display); font-size: 2rem; line-height: 1; }
+.cms-shell .cms-dash__list dd.is-accent { color: #ff5a4d; }
+
+.cms-shell .cms-dash__attention,
+.cms-shell .cms-dash__activity { display: grid; margin: 0; padding: 0; list-style: none; }
+.cms-shell .cms-dash__attention li,
+.cms-shell .cms-dash__activity li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border-top: 1px solid var(--smg-line); padding: .75rem 0; }
+.cms-shell .cms-dash__attention li > span { display: grid; gap: .125rem; min-width: 0; }
+.cms-shell .cms-dash__attention strong { color: #ffffff; font-size: var(--t-body); font-weight: 500; }
+.cms-shell .cms-dash__attention li.is-urgent strong { color: #ff5a4d; }
+.cms-shell .cms-dash__attention small { color: var(--ink-3); font-size: var(--t-small); }
+.cms-shell .cms-dash__attention .cms-link-button,
+.cms-shell .cms-dash__activity .cms-link-button { flex: 0 0 auto; margin: 0; }
+.cms-shell .cms-dash__activity li > span { min-width: 0; color: var(--ink-2); font-size: var(--t-body); }
+.cms-shell .cms-dash__activity strong { color: #ffffff; font-weight: 500; }
+.cms-shell .cms-dash__activity small { flex: 0 0 auto; color: var(--ink-3); font-family: var(--smg-mono); font-size: .6875rem; }
+
+@media (max-width: 1280px) {
+  .cms-shell .cms-dash__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .cms-shell .cms-dash__grid { grid-template-columns: 1fr; }
+  .cms-shell .cms-dash__card--wide { grid-column: auto; }
+  .cms-shell .cms-dash__summary { text-align: left; }
+}
