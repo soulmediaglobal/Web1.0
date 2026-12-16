@@ -2,7 +2,7 @@
 // Runs server-side because creating sign-in accounts needs the service-role key.
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
-const PERMISSIONS = ['inquiries', 'people', 'work', 'user_admin', 'audit_log'] as const
+const PERMISSIONS = ['inquiries', 'employees', 'people', 'work', 'user_admin', 'audit_log'] as const
 type Permission = (typeof PERMISSIONS)[number]
 
 const usernamePattern = /^[a-z0-9._-]{3,32}$/

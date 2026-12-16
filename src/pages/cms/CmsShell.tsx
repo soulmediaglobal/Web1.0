@@ -7,6 +7,7 @@ import '../../cms/tailadmin.css'
 import '../../cms/smg-shell-theme.css'
 import logo from '../../assets/Logo-mark.png'
 import { ContactInquiriesPage } from './ContactInquiriesPage'
+import { EmployeePage } from './EmployeePage'
 import { PeoplePage } from './PeoplePage'
 import { WorkPage } from './WorkPage'
 import { UserAdministrationPage } from './UserAdministrationPage'
@@ -17,6 +18,7 @@ type NavItem = { view: CmsPermission; label: string; group: CmsPermissionGroup; 
 // Each menu item is shown only to users holding the matching permission.
 const navItems: NavItem[] = [
   { view: 'inquiries', label: 'Contact Inquiries', group: 'Operations', render: () => <ContactInquiriesPage /> },
+  { view: 'employees', label: 'Employee', group: 'Operations', render: () => <EmployeePage /> },
   { view: 'people', label: 'People', group: 'Content', render: () => <PeoplePage /> },
   { view: 'work', label: 'Work', group: 'Content', render: () => <WorkPage /> },
   { view: 'user_admin', label: 'User Administration', group: 'Configuration', render: () => <UserAdministrationPage /> },

@@ -32,7 +32,7 @@ export type LoginRecord = {
   logged_in_at: string
 }
 
-export type ActivityArea = 'inquiries' | 'people' | 'work'
+export type ActivityArea = 'inquiries' | 'employees' | 'people' | 'work'
 export type ActivityAction = 'create' | 'update' | 'delete'
 
 export type ActivityRecord = {
