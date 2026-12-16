@@ -308,3 +308,164 @@
 .cms-shell .cms-photo-picker__grid img { width: 100%; aspect-ratio: 1; object-fit: cover; background: #1c1b1b; }
 .cms-shell .cms-photo-picker__grid span { font-size: .8125rem; font-weight: 500; }
 .cms-shell .cms-photo-picker__grid small { color: var(--cms-gray-400); font-size: .75rem; }
+
+/* Sensitive employee numbers */
+.cms-shell .cms-employee-kv dd.cms-sensitive { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; font-family: var(--smg-mono); font-size: .875rem; letter-spacing: .04em; }
+.cms-shell .cms-employee-kv dd.cms-sensitive .cms-link-button { display: inline-flex; align-items: center; gap: .25rem; margin: 0; font-family: 'Inter', sans-serif; letter-spacing: 0; }
+.cms-shell .cms-sensitive-clear { display: flex; align-items: center; gap: .75rem; min-height: 44px; border: 1px dashed rgba(208, 25, 15, .5); padding: 0 .875rem; color: var(--smg-salmon); font-size: .875rem; }
+.cms-shell .cms-sensitive-clear .cms-link-button { margin: 0; }
+.cms-shell .cms-chip--reveal { background: rgba(255, 180, 168, .12); color: var(--smg-salmon); }
+
+/* Employee documents */
+.cms-shell .cms-document-icon { display: grid; width: 32px; height: 32px; flex: 0 0 auto; place-items: center; border: 1px solid var(--smg-line); color: #ff5a4d; }
+.cms-shell .cms-document-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .25rem .875rem; font-size: .8125rem; color: var(--smg-salmon); }
+.cms-shell .cms-document-actions .cms-link-button { display: inline-flex; align-items: center; gap: .25rem; margin: 0; }
+.cms-shell .cms-link-button--danger { color: #ff5a4d; }
+.cms-shell .cms-employee-section .cms-form-actions { margin-top: 1rem; }
+.cms-shell .cms-employee-section input[type="file"].cms-input { padding: .5rem; height: auto; }
+
+/* Employee lifecycle actions */
+.cms-shell .cms-employee-quick { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .875rem; }
+.cms-shell .cms-lifecycle { margin-top: 1.25rem; border-top: 2px solid var(--smg-red); }
+.cms-shell .cms-lifecycle fieldset.cms-form-grid { margin-top: 1rem; border: 0; padding: 0; min-width: 0; }
+.cms-shell .cms-chip--create { background: rgba(229, 226, 225, .06); color: #c6c2c0; }
+
+/* ==========================================================================
+   Type scale & contrast (UX phase 2)
+   One fixed scale for every CMS page, a 11px minimum, and three text tones
+   that all pass WCAG AA (4.5:1) on the near-black panels.
+   -------------------------------------------------------------------------
+   page     36px Bebas   page titles
+   section  16px Inter   card / section titles
+   lead     15px Inter   page descriptions, key values
+   body     14px Inter   table cells, form inputs, buttons
+   small    13px Inter   hints, secondary lines, labels
+   label    11px Mono    uppercase labels, table headers, chips (minimum size)
+   Tones: ink-1 #ffffff (primary) · ink-2 #d4d0ce (body) · ink-3 #a8a4a2 (secondary, 8:1)
+   ========================================================================== */
+.cms-tailadmin.cms-shell {
+  --t-page: 2.25rem;
+  --t-section: 1rem;
+  --t-lead: .9375rem;
+  --t-body: .875rem;
+  --t-small: .8125rem;
+  --t-label: .6875rem;
+  --ink-1: #ffffff;
+  --ink-2: #d4d0ce;
+  --ink-3: #a8a4a2;
+  /* Muted greys used by older styles: lifted so they pass contrast. */
+  --cms-gray-500: #8c8987;
+  --cms-gray-400: #a8a4a2;
+}
+
+/* Labels, table headers, chips: mono, 11px minimum, readable tone. */
+.cms-shell .cms-table th,
+.cms-shell .cms-stat-card dt,
+.cms-shell .cms-heading-stats dt,
+.cms-shell .cms-pagination span,
+.cms-shell .cms-repeat-card__actions span,
+.cms-shell .cms-employee-kv dt { color: var(--ink-3); font-size: var(--t-label); letter-spacing: .14em; }
+.cms-shell .cms-eyebrow,
+.cms-shell .cms-location__approx { font-size: var(--t-label); }
+.cms-shell .cms-chip { font-size: var(--t-label) !important; letter-spacing: .1em; color: var(--ink-2) !important; }
+.cms-shell .cms-chip--alert,
+.cms-shell .cms-chip--full { color: #ffffff !important; }
+.cms-shell .cms-chip--employment-contract,
+.cms-shell .cms-chip--employment-probation,
+.cms-shell .cms-chip--reveal { color: var(--smg-salmon) !important; }
+.cms-shell .cms-status { font-size: var(--t-label) !important; }
+.cms-shell .cms-status--archived { color: var(--ink-3) !important; border-color: rgba(168, 164, 162, .4); }
+
+/* Tables: body text on ink-2, secondary lines on ink-3. */
+.cms-shell .cms-table td { color: var(--ink-2); font-size: var(--t-body); }
+.cms-shell .cms-table td strong { color: var(--ink-1); }
+.cms-shell .cms-table td span:not(.cms-chip),
+.cms-shell .cms-table td small { color: var(--ink-3); }
+.cms-shell .cms-table td .cms-employee-cell strong,
+.cms-shell .cms-table td .cms-employee-stack > span:first-child { color: var(--ink-1); }
+
+/* Headings and descriptions. */
+.cms-shell .cms-page-heading h1 { font-size: var(--t-page); }
+.cms-shell .cms-page-heading > p:last-child,
+.cms-shell .cms-page-heading > div > p:last-child { color: var(--ink-3); font-size: var(--t-lead); line-height: 1.55; }
+.cms-shell .cms-employee-section h2,
+.cms-shell .cms-employee-section legend,
+.cms-shell .cms-empty-card h2 { font-size: var(--t-section); }
+
+/* Forms. */
+.cms-shell .cms-label { color: var(--ink-2); font-size: var(--t-small); }
+.cms-shell .cms-input-hint { color: var(--ink-3); font-size: var(--t-small); line-height: 1.5; }
+.cms-shell .cms-input-hint--error { color: #ff8a80; }
+.cms-shell .cms-input,
+.cms-shell .cms-select,
+.cms-shell .cms-textarea { font-size: var(--t-body); }
+.cms-shell .cms-input::placeholder,
+.cms-shell .cms-textarea::placeholder { color: #7d7a78; }
+
+/* Small secondary text elsewhere. */
+.cms-shell .cms-user-meta span,
+.cms-shell .cms-photo-picker__grid small,
+.cms-shell .cms-employee-muted,
+.cms-shell .cms-employee-cell small,
+.cms-shell .cms-employee-stack small { color: var(--ink-3); font-size: var(--t-small); }
+.cms-shell .cms-breadcrumb svg { color: var(--ink-3); }
+.cms-shell .cms-state,
+.cms-shell .cms-empty-card p { color: var(--ink-3); }
+
+/* ==========================================================================
+   Ergonomics (UX phase 3)
+   ========================================================================== */
+/* Clickable rows show a chevron, so it is clear before hovering. */
+.cms-shell .cms-table tbody tr:not(.is-static) { cursor: pointer; }
+.cms-shell .cms-table tbody tr:not(.is-static) > td:last-child { position: relative; padding-right: 2.75rem; }
+.cms-shell .cms-table tbody tr:not(.is-static) > td:last-child::after { content: '›'; position: absolute; top: 50%; right: 1.1rem; transform: translateY(-52%); color: var(--ink-3); font-size: 1.375rem; line-height: 1; transition: color 150ms ease, transform 150ms ease; }
+.cms-shell .cms-table tbody tr:not(.is-static):hover > td:last-child::after,
+.cms-shell .cms-table tbody tr:not(.is-static):focus-visible > td:last-child::after { color: #ff5a4d; transform: translate(3px, -52%); }
+.cms-shell .cms-table tbody tr:not(.is-static):focus-visible { outline: 2px solid var(--smg-salmon); outline-offset: -2px; }
+
+/* Table headers stay visible while scrolling long lists (wide screens, where tables fit). */
+@media (min-width: 1280px) {
+  .cms-shell .cms-table-wrap { overflow: visible; }
+  .cms-shell .cms-table thead th { position: sticky; z-index: 2; top: 0; background: #0e0e0e; box-shadow: inset 0 -1px 0 var(--smg-line); }
+}
+
+/* Loading: a small moving bar before the text, the same on every page. */
+.cms-shell .cms-state[role="status"] { display: flex; align-items: center; gap: .75rem; }
+.cms-shell .cms-state[role="status"]::before { content: ''; width: 28px; height: 2px; flex: 0 0 auto; background: linear-gradient(90deg, transparent, var(--smg-red), transparent); background-size: 200% 100%; animation: cms-loading 1s linear infinite; }
+@keyframes cms-loading { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .cms-shell .cms-state[role="status"]::before { animation: none; background: var(--smg-red); } }
+
+/* Empty states inside tabs and panels: a quiet dashed box. */
+.cms-shell .cms-state--empty { margin-top: 0; border: 1px dashed var(--smg-line-strong); padding: 1.5rem; text-align: center; font-size: var(--t-small); }
+
+/* ==========================================================================
+   Search, filters & mobile (UX phase 4)
+   ========================================================================== */
+.cms-shell .cms-toolbar-reset { display: inline-flex; align-items: center; gap: .25rem; margin: 0; align-self: center; white-space: nowrap; }
+
+/* Phones: tables become stacked cards, so nothing needs sideways scrolling. */
+@media (max-width: 720px) {
+  .cms-shell .cms-table-wrap { overflow: visible; border: 0; background: transparent; }
+  .cms-shell .cms-table,
+  .cms-shell .cms-table tbody,
+  .cms-shell .cms-table tr,
+  .cms-shell .cms-table td { display: block; width: 100%; }
+  .cms-shell .cms-table thead { display: none; }
+  .cms-shell .cms-table tbody { display: grid; gap: .625rem; }
+  .cms-shell .cms-table tbody tr { position: relative; border: 1px solid var(--smg-line); background: #0e0e0e; padding: .875rem 1rem; }
+  .cms-shell .cms-table tbody tr:not(.is-static) { padding-right: 2.75rem; }
+  .cms-shell .cms-table td { border: 0; padding: .2rem 0; }
+  .cms-shell .cms-table td:first-child { padding-bottom: .5rem; font-size: var(--t-lead); }
+  .cms-shell .cms-table td:empty { display: none; }
+  /* The row chevron sits on the card's right edge. */
+  .cms-shell .cms-table tbody tr:not(.is-static) > td:last-child { position: static; padding-right: 0; }
+  .cms-shell .cms-table tbody tr:not(.is-static) > td:last-child::after { top: 50%; right: 1rem; }
+  .cms-shell .cms-employee-toolbar .cms-select { flex: 1 1 140px; min-width: 0; }
+  .cms-shell .cms-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cms-shell .cms-page-heading--actions { flex-direction: column; align-items: stretch; gap: 1rem; }
+  .cms-shell .cms-heading-actions { flex-wrap: wrap; }
+  .cms-shell .cms-heading-stats { flex-wrap: wrap; gap: 1rem 1.5rem; }
+  .cms-shell .cms-tabs { width: 100%; overflow-x: auto; }
+  .cms-shell .cms-tabs button { flex: 0 0 auto; min-width: 0; }
+  .cms-shell .cms-document-actions { justify-content: flex-start; }
+}

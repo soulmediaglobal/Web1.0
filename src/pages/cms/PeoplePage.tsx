@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { ListToolbar, NoMatchRow } from '../../cms/components/ListToolbar'
+import { matches } from '../../cms/listFilter'
+import { useScrollToTop } from '../../cms/useScrollToTop'
 import { ArrowLeft, ImageOff, Pencil, Plus, Trash2, Users } from 'lucide-react'
 import { Button } from '../../cms/components/Button'
 import { InputField } from '../../cms/components/InputField'
@@ -94,7 +97,11 @@ function PersonForm({ group, person, onCancel, onSaved }: { group: PeopleGroup; 
 export function PeoplePage() {
   const [group, setGroup] = useState<PeopleGroup>('founder')
   const [people, setPeople] = useState<Person[]>([])
+  const [query, setQuery] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
+  const visiblePeople = people.filter((person) => (!statusFilter || person.status === statusFilter) && matches(query, person.name, person.role, person.email))
   const [editing, setEditing] = useState<Person | null | undefined>(undefined)
+  useScrollToTop(editing === undefined ? 'list' : editing?.id ?? 'new')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
@@ -113,6 +120,7 @@ export function PeoplePage() {
     {error ? <div className="cms-state-group"><p className="cms-alert cms-alert--error" role="alert">{error}</p><Button variant="outline" onClick={() => void load(group)}>Try again</Button></div> : null}
     {loading ? <p className="cms-state" role="status">Loading {group === 'founder' ? 'Founders' : 'Team members'}…</p> : null}
     {!loading && !error && people.length === 0 ? <section className="cms-empty-card"><div className="cms-empty-card__icon"><Users size={28} /></div><div><h2>No {group === 'founder' ? 'Founders' : 'Team members'} yet</h2><p>Create a draft profile when its content is ready.</p><Button onClick={() => setEditing(null)} startIcon={<Plus size={17} />}>Add {groupLabel}</Button></div></section> : null}
-    {!loading && people.length > 0 ? <div className="cms-table-wrap"><table className="cms-table cms-team-table"><thead><tr><th>Person</th><th>Role</th><th>Photo</th><th>Order</th><th>Status</th></tr></thead><tbody>{people.map((person) => <tr key={person.id} onClick={() => { setSuccess(null); setEditing(person) }} tabIndex={0} onKeyDown={(event) => { if (event.key === 'Enter') setEditing(person) }}><td><strong>{person.name}</strong><span>{person.image_alt ?? 'No alt text'}</span></td><td>{person.role}</td><td>{person.image_url ? 'Attached' : 'None'}</td><td>{person.sort_order}</td><td><span className={`cms-status cms-status--${person.status}`}>{person.status}</span></td></tr>)}</tbody></table></div> : null}
+    {!loading && people.length > 0 ? <ListToolbar query={query} onQuery={setQuery} placeholder="Search name, role, email…" shown={visiblePeople.length} total={people.length} filters={[{ label: 'Status', value: statusFilter, onChange: setStatusFilter, options: [{ value: '', label: 'All status' }, { value: 'published', label: 'Published' }, { value: 'draft', label: 'Draft' }, { value: 'archived', label: 'Archived' }] }]} /> : null}
+    {!loading && people.length > 0 ? <div className="cms-table-wrap"><table className="cms-table cms-team-table"><thead><tr><th>Person</th><th>Role</th><th>Photo</th><th>Order</th><th>Status</th></tr></thead><tbody>{visiblePeople.length ? null : <NoMatchRow colSpan={5} />}{visiblePeople.map((person) => <tr key={person.id} onClick={() => { setSuccess(null); setEditing(person) }} tabIndex={0} onKeyDown={(event) => { if (event.key === 'Enter') setEditing(person) }}><td><strong>{person.name}</strong><span>{person.image_alt ?? 'No alt text'}</span></td><td>{person.role}</td><td>{person.image_url ? 'Attached' : 'None'}</td><td>{person.sort_order}</td><td><span className={`cms-status cms-status--${person.status}`}>{person.status}</span></td></tr>)}</tbody></table></div> : null}
   </section>
 }

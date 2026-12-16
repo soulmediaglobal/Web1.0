@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Plus, Search, UsersRound } from 'lucide-react'
+import { useScrollToTop } from '../../cms/useScrollToTop'
+import { Download, Plus, Search, UsersRound } from 'lucide-react'
 import { Button } from '../../cms/components/Button'
 import { listEmployees, signedPhotoUrls } from '../../employees/api'
 import { daysUntil, formatDate, hasLeft } from '../../employees/dates'
@@ -11,6 +12,24 @@ type Presence = 'active' | 'left' | 'all'
 
 function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('')
+}
+
+// CSV of the rows currently shown (filters apply). Work data only: no personal or sensitive fields.
+function exportCsv(rows: EmployeeListItem[], managerless = '') {
+  const header = ['Employee no.', 'Full name', 'Nickname', 'Division', 'Position', 'Status', 'Join date', 'Contract end', 'Last working day', 'Work email']
+  const cell = (value: string | null) => {
+    const text = value ?? managerless
+    return /[",\n;]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
+  }
+  const lines = rows.map((row) => [row.employee_no, row.full_name, row.nickname, row.division, row.position, employmentStatusLabels[row.employment_status], row.join_date, row.contract_end, row.exit_date, row.work_email].map(cell).join(','))
+  const blob = new Blob(['\uFEFF' + [header.join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  const now = new Date()
+  link.href = url
+  link.download = `employees-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}.csv`
+  link.click()
+  URL.revokeObjectURL(url)
 }
 
 function ContractCell({ employee }: { employee: EmployeeListItem }) {
@@ -32,6 +51,7 @@ export function EmployeePage() {
   const [presence, setPresence] = useState<Presence>('active')
   // null = list, 'new' = add form, otherwise the open employee's id.
   const [selected, setSelected] = useState<string | 'new' | null>(null)
+  useScrollToTop(selected ?? 'list')
   const [version, setVersion] = useState(0)
 
   useEffect(() => {
@@ -95,6 +115,7 @@ export function EmployeePage() {
       <div className="cms-page-heading cms-page-heading--actions">
         <div><h1>Employee</h1><p>Employee records: identity, contract, payroll and documents. Employees are not CMS users and cannot sign in.</p></div>
         <div className="cms-heading-actions">
+          <Button variant="outline" startIcon={<Download size={16} />} onClick={() => exportCsv(visible)} disabled={loading || Boolean(error) || visible.length === 0} title="Exports the employees shown below (filters apply), without personal or sensitive data.">Export CSV</Button>
           <Button startIcon={<Plus size={16} />} onClick={() => setSelected('new')} disabled={Boolean(error)}>Add employee</Button>
         </div>
       </div>
