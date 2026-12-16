@@ -6,6 +6,53 @@ This changelog starts from the current production baseline. Historical changes b
 
 ---
 
+## [1.13.0] — 2026-12-16
+
+### Status
+
+Implementation Complete / Ray Approved (photo from People pending Ray's check)
+
+### Category
+
+Added / Security
+
+### Summary
+
+New Operations › Employee menu: employee records (HR data) kept separate from CMS sign-in accounts, with a list page, a detail page (Profile and Employment tabs), add/edit, and a private employee photo.
+
+### Changes
+
+- New CMS permission `employees` (label "Employee", Operations group). Users who had every menu were given it so "Full access" still means all menus; `cms-user-admin` accepts it.
+- New table `public.employees` (identity, contact, addresses, emergency contact, NIK/NPWP, family, bank, BPJS, division/position, reporting line, employment status, join/contract-end/exit dates). Employees are not CMS users and cannot sign in. RLS: only users with Employee access can read or change records; no anonymous access.
+- Changes to employees are written to the User Audit Log (field names only, never values).
+- Employee list: stats (active, permanent, contract/probation, intern/freelance, contracts ending within 30 days), search, division/status/active-left filters, contract-ending warnings. The list loads no sensitive columns.
+- Employee detail: header with photo, position, status and contract warning; Profile tab (personal, contact & address with "Same as KTP address", emergency contact) and Employment tab (position, reporting line, work email, contract, leaving); edit per tab with validation (required full name, unique employee no., email format, dates not before join date). NIK/NPWP/payroll/BPJS fields exist in the table but have no UI yet.
+- Employee photo: upload (JPG/PNG/WebP, max 5 MB) or copy a photo from People; stored in the new private bucket `employees` (only Employee access, signed URLs valid 1 hour); shown in the detail header and the list.
+
+### Files / Areas Affected
+
+- `supabase/migrations/20261216170000_employees.sql`, `supabase/migrations/20261216180000_employee_storage.sql`
+- `supabase/functions/cms-user-admin/index.ts`
+- `src/employees/` (types, api, dates)
+- `src/pages/cms/EmployeePage.tsx`, `src/pages/cms/EmployeeDetail.tsx`, `src/pages/cms/EmployeePhoto.tsx`, `src/pages/cms/CmsShell.tsx`
+- `src/cms/permissions.ts`, `src/users/types.ts`, `src/cms/smg-shell-theme.css`
+
+### Testing
+
+- `tsc --noEmit` and ESLint pass.
+- Migrations tested on the local PostgreSQL shim: full-access user backfilled with Employee access; a user with Employee access can create/update and the changes are logged; a People-only user sees no employees and cannot insert; anonymous access is denied; employee storage files are invisible without Employee access.
+- Applied to the linked Supabase project (`db push` for both migrations, `functions deploy cms-user-admin`); Ray added an employee on `localhost:3000`.
+
+### Known Issues
+
+- Copying a photo from People needs People access too; without it the picker shows an explanation.
+
+### Follow-ups
+
+- Employee detail parts 2–6: identity numbers/payroll/BPJS with masking and logged reveal, documents, history tab, contract renewal/exit flow and CSV export.
+
+---
+
 ## [1.12.0] — 2026-12-16
 
 ### Status
