@@ -33,7 +33,7 @@ export type LoginRecord = {
 }
 
 export type ActivityArea = 'inquiries' | 'employees' | 'people' | 'work'
-export type ActivityAction = 'create' | 'update' | 'delete'
+export type ActivityAction = 'create' | 'update' | 'delete' | 'reveal'
 
 export type ActivityRecord = {
   id: string

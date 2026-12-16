@@ -6,6 +6,66 @@ This changelog starts from the current production baseline. Historical changes b
 
 ---
 
+## [1.14.0] — 2026-12-16
+
+### Status
+
+Implementation Complete / Ray Approved
+
+### Category
+
+Added / Changed / Security / Infrastructure
+
+### Summary
+
+Completed the Employee menu (sensitive numbers with masking and logged reveal, family & tax with PTKP, payroll & BPJS, documents, history, contract renewal, leaving, CSV export) and finished the CMS UX pass (type scale and contrast, ergonomics, search/filters on every list, mobile layout). Supabase CLI updated to v3.
+
+### Changes
+
+- Employee — sensitive data:
+  - NIK, NPWP, bank account number, BPJS Kesehatan and BPJS Ketenagakerjaan can be written but not read directly: column-level SELECT excludes them. The app reads a masked value (last 4 digits) through `cms_employee_masked`; "Show" calls `cms_employee_reveal`, which returns one full number and logs a `reveal` ("Viewed") entry in the User Audit Log.
+  - Digits only, checked in the database (NIK 16, NPWP 15–16, account 5–30, BPJS 8–20); the form strips spaces, dots and dashes.
+  - Editing keeps a saved number when its field is left empty; "Clear saved number" removes it.
+  - Profile tab: new Identity (NIK, NPWP) and Family & tax sections (marital status, dependents, PTKP computed as K/n or TK/n, max 3). New Payroll & BPJS tab (bank, account holder, account number, BPJS).
+- Employee — documents: new table `employee_documents` (contract, KTP, NPWP, diploma, CV, other; label; valid-until date) with RLS, stored in the private `employees` bucket under `<employee id>/docs/`. Documents tab: upload (PDF/JPG/PNG/WebP, max 10 MB), view and download through 5-minute signed links, delete with confirmation, red warning when a document expires within 30 days. Uploads and deletions are logged under the employee's name.
+- Employee — history and workflow:
+  - History tab via `cms_employee_history` (readable with Employee access, shows who did what; field names only).
+  - "Renew contract": new status and end date (cleared for permanent), optional signed contract saved to Documents with the same valid-until date.
+  - "Record leaving": last working day and reason; the employee moves to the "Left" filter after that date.
+  - "Export CSV" on the list: the rows currently shown, work data only (no personal or sensitive fields), UTF-8 with BOM for Excel.
+- CMS UX phase 2 — type scale and contrast: one six-step type scale for all pages, 11px minimum (table headers, chips and labels were 9–10px), three text tones that pass WCAG AA; muted greys lifted.
+- CMS UX phase 3 — ergonomics: chevron on clickable table rows; sticky table headers on wide screens; pages scroll to the top when a detail or form opens; one loading indicator and dashed empty states everywhere; specific loading text in the Audit Log.
+- CMS UX phase 4 — search, filters and mobile: shared `ListToolbar` (search, filters, "Clear · N of M") on Contact Inquiries, People, Work, User Administration and Employee; user and area filters in the User Audit Log (server-side); below 720px tables become stacked cards, stats use two columns and tabs scroll.
+- Supabase CLI updated to 3.6.0 as a dev dependency. Note: v3 targets the local stack by default, so remote commands need `--remote` (e.g. `npx supabase db push --remote`).
+
+### Files / Areas Affected
+
+- `supabase/migrations/20261216190000_employee_sensitive_data.sql`, `20261216200000_employee_documents.sql`, `20261216210000_employee_history.sql`
+- `src/employees/` (types, api)
+- `src/pages/cms/EmployeeDetail.tsx`, `EmployeeDocuments.tsx`, `EmployeeHistory.tsx`, `EmployeeLifecycle.tsx`, `EmployeePage.tsx`, `EmployeePhoto.tsx`
+- `src/pages/cms/ContactInquiriesPage.tsx`, `PeoplePage.tsx`, `WorkPage.tsx`, `UserAdministrationPage.tsx`, `UserAuditLogPage.tsx`
+- `src/cms/components/ListToolbar.tsx`, `src/cms/listFilter.ts`, `src/cms/useScrollToTop.ts`, `src/cms/smg-shell-theme.css`
+- `src/users/api.ts`, `src/users/types.ts`
+- `package.json`, `package-lock.json`
+
+### Testing
+
+- `tsc --noEmit` and ESLint pass.
+- Migrations tested on the local PostgreSQL shim: direct reads of NIK are denied; masked values show the last 4 digits; a reveal returns the full number and is logged; malformed NIK is rejected; users without Employee access get nothing from the masked, reveal, history and document paths; document uploads/deletions are logged under the employee; a document path outside the employee's folder is rejected.
+- Applied to the linked Supabase project (`db push --remote` for all three migrations); Ray checked the Employee tabs and the UX changes on `localhost:3000`.
+
+### Known Issues
+
+- npm reports 17 vulnerabilities in dev tooling; not addressed in this change (`npm audit fix --force` deliberately not run).
+- Sticky table headers apply from 1280px wide; narrower screens keep horizontal table scrolling (cards below 720px).
+
+### Follow-ups
+
+- CMS dashboard opened from the logo (options D1–D3 prepared).
+- Review npm vulnerabilities; compress 1–2 MB website images; make public content loading resilient; drop the unused `cms_set_login_location`.
+
+---
+
 ## [1.13.0] — 2026-12-16
 
 ### Status

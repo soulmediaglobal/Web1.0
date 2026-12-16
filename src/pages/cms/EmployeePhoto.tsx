@@ -106,8 +106,8 @@ export function EmployeePhoto({ employeeId, name, photoPath, onChange }: Props) 
           <div className="cms-photo-picker__head"><strong>Use a photo from People</strong><Button variant="outline" onClick={() => setPicking(false)} startIcon={<X size={16} />}>Close</Button></div>
           <p className="cms-input-hint">The photo is copied into this employee's private record; changing it later in People won't affect it.</p>
           {peopleError ? <p className="cms-alert cms-alert--error">{peopleError}</p> : null}
-          {!people && !peopleError ? <p className="cms-state">Loading People…</p> : null}
-          {people && !people.length ? <p className="cms-state">No People profiles have a photo.</p> : null}
+          {!people && !peopleError ? <p className="cms-state" role="status">Loading People…</p> : null}
+          {people && !people.length ? <p className="cms-state cms-state--empty">No People profiles have a photo.</p> : null}
           {people?.length ? (
             <div className="cms-photo-picker__grid">
               {people.map((person) => (

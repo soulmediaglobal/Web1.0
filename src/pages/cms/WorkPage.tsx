@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { ListToolbar, NoMatchRow } from '../../cms/components/ListToolbar'
+import { matches } from '../../cms/listFilter'
+import { useScrollToTop } from '../../cms/useScrollToTop'
 import { ArrowDown, ArrowLeft, ArrowUp, BriefcaseBusiness, ImageOff, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button } from '../../cms/components/Button'
 import { InputField } from '../../cms/components/InputField'
@@ -109,7 +112,14 @@ function WorkForm({ item, onCancel, onSaved }: { item: WorkCaseStudy | null; onC
 
 export function WorkPage() {
   const [items, setItems] = useState<WorkCaseStudy[]>([])
+  const [query, setQuery] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
+  const [featuredFilter, setFeaturedFilter] = useState('')
+  const visibleItems = items.filter((item) => (!statusFilter || item.status === statusFilter)
+    && (!featuredFilter || String(item.featured) === featuredFilter)
+    && matches(query, item.name, item.client, item.sector, item.category, item.type, ...item.tags))
   const [editing, setEditing] = useState<WorkCaseStudy | null | undefined>(undefined)
+  useScrollToTop(editing === undefined ? 'list' : editing?.id ?? 'new')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
@@ -121,6 +131,7 @@ export function WorkPage() {
     {error ? <div className="cms-state-group"><p className="cms-alert cms-alert--error" role="alert">{error}</p><Button variant="outline" onClick={() => void load()}>Try again</Button></div> : null}
     {loading ? <p className="cms-state" role="status">Loading case studies…</p> : null}
     {!loading && !error && !items.length ? <section className="cms-empty-card"><div className="cms-empty-card__icon"><BriefcaseBusiness size={28} /></div><div><h2>No case studies yet</h2><p>Create a draft and publish it when all public content is complete.</p><Button onClick={() => setEditing(null)} startIcon={<Plus size={17} />}>Add case study</Button></div></section> : null}
-    {!loading && items.length ? <div className="cms-table-wrap"><table className="cms-table cms-work-table"><thead><tr><th>Project</th><th>Client / Sector</th><th>Featured</th><th>Order</th><th>Status</th></tr></thead><tbody>{items.map((item) => <tr key={item.id} onClick={() => { setSuccess(null); setEditing(item) }} tabIndex={0} onKeyDown={(event) => { if (event.key === 'Enter') setEditing(item) }}><td><strong>{item.number} · {item.name}</strong><span>/work/{item.slug}</span></td><td>{item.client}<span>{item.sector}</span></td><td>{item.featured ? 'Yes' : 'No'}</td><td>{item.sort_order}</td><td><span className={`cms-status cms-status--${item.status}`}>{item.status}</span></td></tr>)}</tbody></table></div> : null}
+    {!loading && items.length ? <ListToolbar query={query} onQuery={setQuery} placeholder="Search project, client, sector, tag…" shown={visibleItems.length} total={items.length} filters={[{ label: 'Status', value: statusFilter, onChange: setStatusFilter, options: [{ value: '', label: 'All status' }, { value: 'published', label: 'Published' }, { value: 'draft', label: 'Draft' }, { value: 'archived', label: 'Archived' }] }, { label: 'Featured', value: featuredFilter, onChange: setFeaturedFilter, options: [{ value: '', label: 'Featured or not' }, { value: 'true', label: 'Featured only' }, { value: 'false', label: 'Not featured' }] }]} /> : null}
+    {!loading && items.length ? <div className="cms-table-wrap"><table className="cms-table cms-work-table"><thead><tr><th>Project</th><th>Client / Sector</th><th>Featured</th><th>Order</th><th>Status</th></tr></thead><tbody>{visibleItems.length ? null : <NoMatchRow colSpan={5} />}{visibleItems.map((item) => <tr key={item.id} onClick={() => { setSuccess(null); setEditing(item) }} tabIndex={0} onKeyDown={(event) => { if (event.key === 'Enter') setEditing(item) }}><td><strong>{item.number} · {item.name}</strong><span>/work/{item.slug}</span></td><td>{item.client}<span>{item.sector}</span></td><td>{item.featured ? 'Yes' : 'No'}</td><td>{item.sort_order}</td><td><span className={`cms-status cms-status--${item.status}`}>{item.status}</span></td></tr>)}</tbody></table></div> : null}
   </section>
 }

@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { ListToolbar, NoMatchRow } from '../../cms/components/ListToolbar'
+import { matches } from '../../cms/listFilter'
+import { useScrollToTop } from '../../cms/useScrollToTop'
 import { ArrowLeft, LogOut, Plus, UserCog } from 'lucide-react'
 import { useAuth } from '../../auth/authContext'
 import { Button } from '../../cms/components/Button'
@@ -164,7 +167,14 @@ export function UserAdministrationPage() {
   const { user: currentUser } = useAuth()
   const [users, setUsers] = useState<CmsUser[]>([])
   const [lastLogins, setLastLogins] = useState<Record<string, LastLogin>>({})
+  const [query, setQuery] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
+  const [accessFilter, setAccessFilter] = useState('')
+  const visibleUsers = users.filter((user) => (!statusFilter || String(user.is_active) === statusFilter)
+    && (!accessFilter || user.permissions.includes(accessFilter as CmsPermission))
+    && matches(query, user.full_name, user.username, user.email))
   const [mode, setMode] = useState<{ kind: 'list' } | { kind: 'create' } | { kind: 'detail'; user: CmsUser }>({ kind: 'list' })
+  useScrollToTop(mode.kind === 'detail' ? mode.user.user_id : mode.kind)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
@@ -195,6 +205,9 @@ export function UserAdministrationPage() {
     {error ? <div className="cms-state-group"><p className="cms-alert cms-alert--error" role="alert">{error}</p><Button variant="outline" onClick={() => void load()}>Try again</Button></div> : null}
     {loading ? <p className="cms-state" role="status">Loading users…</p> : null}
     {!loading && !error && users.length === 0 ? <section className="cms-empty-card"><div className="cms-empty-card__icon"><UserCog size={28} /></div><div><h2>No users yet</h2><p>Add the first CMS user.</p></div></section> : null}
-    {!loading && users.length > 0 ? <div className="cms-table-wrap"><table className="cms-table cms-users-table"><thead><tr><th>User</th><th>Email</th><th>Access</th><th>Last sign-in</th><th>Status</th></tr></thead><tbody>{users.map((user) => <tr key={user.user_id} onClick={() => { setSuccess(null); setMode({ kind: 'detail', user }) }} tabIndex={0} onKeyDown={(event) => { if (event.key === 'Enter') setMode({ kind: 'detail', user }) }}><td><strong>{user.full_name}{user.user_id === currentUser?.id ? ' (you)' : ''}</strong><span>@{user.username}</span></td><td>{user.email}</td><td><AccessChips permissions={user.permissions} /></td><td>{formatDateTime(lastLogins[user.user_id]?.last_login_at)}</td><td><span className={`cms-status cms-status--${user.is_active ? 'published' : 'archived'}`}>{user.is_active ? 'Active' : 'Inactive'}</span></td></tr>)}</tbody></table></div> : null}
+    {!loading && users.length > 0 ? <ListToolbar query={query} onQuery={setQuery} placeholder="Search name, username, email…" shown={visibleUsers.length} total={users.length}
+      filters={[{ label: 'Status', value: statusFilter, onChange: setStatusFilter, options: [{ value: '', label: 'All status' }, { value: 'true', label: 'Active' }, { value: 'false', label: 'Inactive' }] },
+        { label: 'Access', value: accessFilter, onChange: setAccessFilter, options: [{ value: '', label: 'Any access' }, ...cmsPermissions.map((permission) => ({ value: permission, label: cmsPermissionMeta[permission].label }))] }]} /> : null}
+    {!loading && users.length > 0 ? <div className="cms-table-wrap"><table className="cms-table cms-users-table"><thead><tr><th>User</th><th>Email</th><th>Access</th><th>Last sign-in</th><th>Status</th></tr></thead><tbody>{visibleUsers.length ? null : <NoMatchRow colSpan={5} />}{visibleUsers.map((user) => <tr key={user.user_id} onClick={() => { setSuccess(null); setMode({ kind: 'detail', user }) }} tabIndex={0} onKeyDown={(event) => { if (event.key === 'Enter') setMode({ kind: 'detail', user }) }}><td><strong>{user.full_name}{user.user_id === currentUser?.id ? ' (you)' : ''}</strong><span>@{user.username}</span></td><td>{user.email}</td><td><AccessChips permissions={user.permissions} /></td><td>{formatDateTime(lastLogins[user.user_id]?.last_login_at)}</td><td><span className={`cms-status cms-status--${user.is_active ? 'published' : 'archived'}`}>{user.is_active ? 'Active' : 'Inactive'}</span></td></tr>)}</tbody></table></div> : null}
   </section>
 }

@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react'
+import { ListToolbar, NoMatchRow } from '../../cms/components/ListToolbar'
+import { matches } from '../../cms/listFilter'
+import { useScrollToTop } from '../../cms/useScrollToTop'
 import { ArrowLeft, Inbox } from 'lucide-react'
 import { formatInquiryPhone, serviceLabels, type ContactInquiry, type InquiryStatus } from '../../contact/types'
 import { supabaseCms } from '../../lib/supabaseCms'
@@ -9,7 +12,12 @@ const formatDate = (value: string) => new Intl.DateTimeFormat('en', { dateStyle:
 
 export function ContactInquiriesPage() {
   const [inquiries, setInquiries] = useState<ContactInquiry[]>([])
+  const [query, setQuery] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
+  const visibleInquiries = inquiries.filter((inquiry) => (!statusFilter || inquiry.status === statusFilter)
+    && matches(query, inquiry.name, inquiry.identity_title, inquiry.organization, inquiry.email, inquiry.message, ...inquiry.services.map((service) => serviceLabels[service] ?? service)))
   const [selected, setSelected] = useState<ContactInquiry | null>(null)
+  useScrollToTop(selected?.id ?? 'list')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -75,10 +83,14 @@ export function ContactInquiriesPage() {
       {loading ? <p className="cms-state" role="status">Loading inquiries…</p> : null}
       {!loading && !error && inquiries.length === 0 ? <section className="cms-empty-card"><div className="cms-empty-card__icon"><Inbox size={28} /></div><div><h2>No inquiries yet</h2><p>New public contact submissions will appear here.</p></div></section> : null}
       {!loading && inquiries.length > 0 ? (
+        <>
+        <ListToolbar query={query} onQuery={setQuery} placeholder="Search name, organization, email, message…" shown={visibleInquiries.length} total={inquiries.length}
+          filters={[{ label: 'Status', value: statusFilter, onChange: setStatusFilter, options: [{ value: '', label: 'All status' }, { value: 'new', label: 'New' }, { value: 'contacted', label: 'Contacted' }, { value: 'closed', label: 'Closed' }] }]} />
         <div className="cms-table-wrap"><table className="cms-table">
           <thead><tr><th>Sender / organization</th><th>Service / project type</th><th>Submitted</th><th>Status</th></tr></thead>
-          <tbody>{inquiries.map((inquiry) => <tr key={inquiry.id} onClick={() => setSelected(inquiry)} tabIndex={0} onKeyDown={(event) => { if (event.key === 'Enter') setSelected(inquiry) }}><td><strong>{inquiry.name ?? inquiry.identity_title ?? 'Unnamed inquiry'}</strong><span>{inquiry.organization}</span></td><td>{inquiry.services.length ? inquiry.services.map((service) => serviceLabels[service] ?? service).join(', ') : 'Not specified'}</td><td>{formatDate(inquiry.created_at)}</td><td><span className={`cms-status cms-status--${inquiry.status}`}>{inquiry.status}</span></td></tr>)}</tbody>
+          <tbody>{visibleInquiries.length ? null : <NoMatchRow colSpan={4} />}{visibleInquiries.map((inquiry) => <tr key={inquiry.id} onClick={() => setSelected(inquiry)} tabIndex={0} onKeyDown={(event) => { if (event.key === 'Enter') setSelected(inquiry) }}><td><strong>{inquiry.name ?? inquiry.identity_title ?? 'Unnamed inquiry'}</strong><span>{inquiry.organization}</span></td><td>{inquiry.services.length ? inquiry.services.map((service) => serviceLabels[service] ?? service).join(', ') : 'Not specified'}</td><td>{formatDate(inquiry.created_at)}</td><td><span className={`cms-status cms-status--${inquiry.status}`}>{inquiry.status}</span></td></tr>)}</tbody>
         </table></div>
+        </>
       ) : null}
     </section>
   )

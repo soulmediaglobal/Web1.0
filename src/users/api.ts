@@ -60,10 +60,11 @@ export async function listRecentLogins(userId: string, limit = 5): Promise<Login
   return (data ?? []) as LoginRecord[]
 }
 
-export async function listActivity(page: number, userId?: string): Promise<Paged<ActivityRecord>> {
+export async function listActivity(page: number, userId?: string, area?: string): Promise<Paged<ActivityRecord>> {
   const from = (page - 1) * AUDIT_PAGE_SIZE
   let query = client().from('cms_activity_log').select(activityColumns, { count: 'exact' }).order('created_at', { ascending: false })
   if (userId) query = query.eq('user_id', userId)
+  if (area) query = query.eq('area', area)
   const { data, error, count } = await query.range(from, from + AUDIT_PAGE_SIZE - 1)
   if (error) throw error
   return { rows: (data ?? []) as ActivityRecord[], total: count ?? 0 }
