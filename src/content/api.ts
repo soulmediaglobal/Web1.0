@@ -7,17 +7,38 @@ type SolutionRow = { id: string; key: string; number: string; number_label: stri
 type LeaderRow = { id: string; number: string; name: string; role: string; description: string | null; image_url: string | null; image_alt: string | null; member_type?: PeopleGroup | null; email?: string | null; linkedin_url?: string | null }
 const byOrderThenId = (a: Ordered, b: Ordered) => a.sort_order - b.sort_order || a.id.localeCompare(b.id)
 
+type QueryResult = { data: unknown[] | null; error: { message: string } | null }
+
+// One section of published content; a failed request is retried once before giving up.
+async function section(name: string, run: () => PromiseLike<QueryResult>, failed: string[]): Promise<unknown[]> {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const result = await run()
+    if (!result.error) return result.data ?? []
+    if (attempt === 1) console.warn(`Content section "${name}" could not be loaded: ${result.error.message}`)
+  }
+  failed.push(name)
+  return []
+}
+
+// Each section loads on its own: if one fails, the others still show. Only if every
+// section fails is the whole site treated as an error.
 async function loadPublishedContent(): Promise<ContentSnapshot> {
   if (!supabase) throw new Error(supabaseConfigurationError ?? 'Supabase is not configured.')
-  const [caseResult, solutionResult, leadershipResult, pagesResult, contentResult] = await Promise.all([
-    supabase.from('case_studies').select('*,case_study_tags(tag),case_study_system_points(id,title,description,sort_order),case_study_testimonials(quote,author,role)').order('sort_order').order('slug'),
-    supabase.from('solutions').select('*,solution_capabilities(id,label,sort_order)').order('sort_order').order('key'),
-    supabase.from('leadership').select('*').order('sort_order').order('name'),
-    supabase.from('pages').select('slug,title').order('sort_order').order('slug'),
-    supabase.from('site_content').select('key,value').in('key', [...siteContentKeys]).order('key'),
+  const client = supabase
+  const failed: string[] = []
+  const [caseRows, solutionRows, leadershipRows, pageRows, contentRows] = await Promise.all([
+    section('case studies', () => client.from('case_studies').select('*,case_study_tags(tag),case_study_system_points(id,title,description,sort_order),case_study_testimonials(quote,author,role)').order('sort_order').order('slug'), failed),
+    section('solutions', () => client.from('solutions').select('*,solution_capabilities(id,label,sort_order)').order('sort_order').order('key'), failed),
+    section('leadership', () => client.from('leadership').select('*').order('sort_order').order('name'), failed),
+    section('pages', () => client.from('pages').select('slug,title').order('sort_order').order('slug'), failed),
+    section('site content', () => client.from('site_content').select('key,value').in('key', [...siteContentKeys]).order('key'), failed),
   ])
-  const failure = [caseResult, solutionResult, leadershipResult, pagesResult, contentResult].find((result) => result.error)
-  if (failure?.error) throw new Error(failure.error.message)
+  if (failed.length === 5) throw new Error('Content could not be loaded.')
+  const caseResult = { data: caseRows }
+  const solutionResult = { data: solutionRows }
+  const leadershipResult = { data: leadershipRows }
+  const pagesResult = { data: pageRows as { slug: string; title: string }[] }
+  const contentResult = { data: contentRows as { key: string; value: unknown }[] }
   const caseStudies = ((caseResult.data ?? []) as CaseStudyRow[]).map<CaseStudy>((row) => ({
     id: row.id, slug: row.slug, number: row.number, filterTags: row.case_study_tags.map(({ tag }) => tag).sort(), category: row.category,
     sector: row.sector, type: row.type, client: row.client, name: row.name, summary: row.summary, image: resolveMedia(row.image_url),
@@ -33,6 +54,10 @@ async function loadPublishedContent(): Promise<ContentSnapshot> {
 
 let contentRequest: Promise<ContentSnapshot> | null = null
 export function fetchPublishedContent(): Promise<ContentSnapshot> {
-  contentRequest ??= loadPublishedContent()
+  // A failed load is not cached, so the next visit or navigation can try again.
+  contentRequest ??= loadPublishedContent().catch((error: unknown) => {
+    contentRequest = null
+    throw error
+  })
   return contentRequest
 }

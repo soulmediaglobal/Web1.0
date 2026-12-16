@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import logo from '../../assets/Logo.png'
+import logo from '../../assets/Logo.webp'
 
 type CmsAuthLayoutProps = {
   eyebrow: string
