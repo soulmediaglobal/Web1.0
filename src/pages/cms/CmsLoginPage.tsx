@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router-dom'
 import { supabaseCms, supabaseCmsConfigurationError } from '../../lib/supabaseCms'
 import { useAuth } from '../../auth/authContext'
+import { attachLoginLocation } from '../../auth/loginLocation'
 import { Button } from '../../cms/components/Button'
 import { CmsAuthLayout } from '../../cms/components/CmsAuthLayout'
 import { InputField } from '../../cms/components/InputField'
@@ -10,7 +11,7 @@ import '../../cms/tailadmin.css'
 
 export function CmsLoginPage() {
   const { session, isCmsUser, loading } = useAuth()
-  const [email, setEmail] = useState('')
+  const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
@@ -33,13 +34,22 @@ export function CmsLoginPage() {
     setSubmitting(true)
     setMessage(null)
 
-    const { error } = await supabaseCms.auth.signInWithPassword({
-      email: email.trim(),
-      password,
-    })
+    // Sign in with an email address, or with a CMS username resolved to its email.
+    const value = identifier.trim()
+    let email = value
+    if (!value.includes('@')) {
+      const { data } = await supabaseCms.rpc('cms_login_email', { p_identifier: value })
+      email = typeof data === 'string' ? data : ''
+    }
+
+    const { error } = email
+      ? await supabaseCms.auth.signInWithPassword({ email, password })
+      : { error: new Error('Unknown username.') }
 
     if (error) {
-      setMessage('Invalid email or password.')
+      setMessage('Invalid email/username or password.')
+    } else {
+      void attachLoginLocation()
     }
 
     setSubmitting(false)
@@ -85,16 +95,16 @@ export function CmsLoginPage() {
     >
       <form onSubmit={handleLogin} className="cms-auth-form">
         <div className="cms-form-field">
-          <Label htmlFor="cms-email">Email address</Label>
+          <Label htmlFor="cms-identifier">Email or username</Label>
           <InputField
-            id="cms-email"
-            name="email"
-            type="email"
-            autoComplete="email"
+            id="cms-identifier"
+            name="username"
+            type="text"
+            autoComplete="username"
             required
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            placeholder="you@soulmedia.id"
+            value={identifier}
+            onChange={(event) => setIdentifier(event.target.value)}
+            placeholder="you@soulmedia.id or username"
             disabled={submitting}
           />
         </div>

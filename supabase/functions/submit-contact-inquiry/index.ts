@@ -29,6 +29,9 @@ const allowedCountryCallingCodes = new Set([
 
 const allowedOrigins = new Set([
   'https://soulmedia.id',
+  'https://www.soulmedia.id',
+  'https://soul-media-global-website.web.app',
+  'https://soul-media-global-website.firebaseapp.com',
   'http://127.0.0.1:3000',
   'http://localhost:3000',
 ])
