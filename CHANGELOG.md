@@ -6,6 +6,68 @@ This changelog starts from the current production baseline. Historical changes b
 
 ---
 
+## [1.11.0] — 2026-12-16
+
+### Status
+
+Implementation Complete / Ray Approved
+
+### Category
+
+Added / Changed / Fixed / Security / Infrastructure
+
+### Summary
+
+Moved hosting to Firebase, restyled the signed-in CMS to the Soul Media Global identity, fixed the CMS resetting itself on tab/window focus, and added a Configuration area with User Administration (users, per-menu access, deactivation) and a User Audit Log (sign-ins and content activity).
+
+### Changes
+
+- Hosting: added `firebase.json` (serves `dist/`, SPA rewrite replacing Netlify `_redirects`, long-cache hashed assets, no-cache `index.html`) and `.firebaserc` for project `soul-media-global-website`. `soulmedia.id` DNS moved to Rumahweb Managed DNS pointing at Firebase Hosting.
+- CMS look & feel: new `src/cms/smg-shell-theme.css` re-themes the dashboard to match the login page and soulmedia.id (near-black, single red accent, sharp corners, Bebas Neue headings, JetBrains Mono labels, Inter body); the sidebar shows the SMG logo only.
+- Fix: the CMS no longer unmounts and resets (losing the open page and unsaved form input) when switching tab or window. Supabase re-emits auth events on refocus/token refresh; `AuthProvider` now re-verifies only when the signed-in user changes and defers Supabase calls out of the auth callback.
+- Configuration menu with two new pages:
+  - User Administration: list users (name, username, email, access, last sign-in, status); add users with username, full name, email, password and menu access; edit name, username and access; activate/deactivate; per-user Sessions card (total sign-ins, last sign-in, last content activity, 5 most recent sign-ins); "Sign out all" for the signed-in user's own account only.
+  - User Audit Log: sign-in statistics (total, today, last 7 days, desktop, mobile), paginated sign-in history and paginated content activity.
+- Per-menu access (`inquiries`, `people`, `work`, `user_admin`, `audit_log`) is enforced in the database with restrictive RLS policies, not only by hiding menus. Existing CMS users were backfilled with full access.
+- Sign-in with email or username.
+- Sign-ins are recorded server-side by a trigger on `auth.sessions` (IP and user agent); the browser only attaches approximate city/country to its own session row. No "online / active now" state is shown because a sign-in record is not a live session.
+- Content activity (create/update/delete in People, Work, Contact Inquiries) is logged by the database with the changed field names; a Work save is logged once with a before/after diff, and saves without changes are not logged.
+- `save_work_case_study` now checks Work access explicitly (security definer) and logs activity.
+- New Edge Function `cms-user-admin` (service role, caller must be an active user with User Administration access); guards against self-deactivation, removing one's own User Administration access, and leaving no active user admin.
+- `submit-contact-inquiry` now accepts the Firebase hosting origins and `www.soulmedia.id`.
+
+### Files / Areas Affected
+
+- `firebase.json`, `.firebaserc`, `.gitignore`
+- `src/auth/AuthProvider.tsx`, `src/auth/authContext.ts`, `src/auth/loginLocation.ts`
+- `src/pages/cms/CmsShell.tsx`, `src/pages/cms/CmsLoginPage.tsx`, `src/pages/cms/UserAdministrationPage.tsx`, `src/pages/cms/UserAuditLogPage.tsx`
+- `src/cms/smg-shell-theme.css`, `src/cms/permissions.ts`, `src/cms/userAgent.ts`, `src/cms/components/PermissionPicker.tsx`, `src/cms/components/SessionHistory.tsx`, `src/cms/components/Pagination.tsx`
+- `src/users/`
+- `supabase/migrations/20261216120000_cms_user_admin_and_audit.sql`
+- `supabase/functions/cms-user-admin/`, `supabase/functions/submit-contact-inquiry/index.ts`
+
+### Testing
+
+- `tsc --noEmit` and ESLint pass.
+- Migration applied to a local PostgreSQL with a Supabase-like `auth`/`storage` shim on top of all existing migrations; verified sign-in recording, location attachment by session, per-menu RLS for full-access, People-only and Audit-only users, public anon reads, storage restrictions, and activity logging (including no-op saves not logged).
+- Edge Function type-checked with Deno.
+- Applied to the linked Supabase project (`supabase db push`, `functions deploy`); Ray verified sign-in by username, the Configuration menus and the audit log on `localhost:3000`.
+
+### Known Issues
+
+- Username sign-in resolves a username to its email through a public RPC, so someone who guesses a valid username can learn its email.
+- IP-based city/country is approximate (often only the ISP region in Indonesia) and relies on BigDataCloud.
+- Admin-set passwords are used as-is (no forced change on first sign-in), by decision.
+
+### Follow-up
+
+- Run `npm run build && firebase deploy --only hosting` after merge so production gets this version.
+- Remove the Netlify site once `soulmedia.id` is confirmed on Firebase with a valid SSL certificate.
+- Add the Firebase and `soulmedia.id` URLs to Supabase Auth URL configuration.
+- Make public content loading resilient so one failing Supabase query no longer blanks every section.
+
+---
+
 ## [1.10.0] — 2026-09-01
 
 ### Status
