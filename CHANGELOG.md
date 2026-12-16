@@ -6,6 +6,54 @@ This changelog starts from the current production baseline. Historical changes b
 
 ---
 
+## [1.15.0] — 2026-12-16
+
+### Status
+
+Implementation Complete / Ray Approved
+
+### Category
+
+Security / Changed / Fixed / Infrastructure
+
+### Summary
+
+Technical maintenance: npm vulnerabilities fixed, website images converted to WebP (20.2 MB to 1.1 MB), a proper favicon, public content that survives a failed section, the unused browser-side login-location RPC removed, and template/Netlify leftovers deleted.
+
+### Changes
+
+- Dependencies: `npm audit fix` (no `--force`, no major upgrades) resolved all 17 reported vulnerabilities (vite, eslint/typescript-eslint tooling, minimatch, semver, cross-spawn, brace-expansion, source-map-js, zod, react-router). `npm audit` reports 0.
+- Images: the 18 bundled PNGs (projects, services, team samples, founders, logo) converted to WebP at quality 82 with the same dimensions (logo scaled to 800px); total 20.2 MB to 1.13 MB, visually checked side by side. Imports updated; content keys stored in the database (e.g. `projects/minerba-one.png`) are unchanged.
+- Favicon: `index.html` pointed at the 378 KB transparent `Logo.png`, which was invisible on light tabs. Now `public/favicon.png` (64px, 2 KB) and `public/apple-touch-icon.png` (180px), logo on the dark brand background.
+- Public content: `content/api.ts` loads each section (case studies, solutions, leadership, pages, site content) independently with one retry; a failed section shows empty while the others still render, and only a failure of every section shows the error state. Failed loads are no longer cached, so the next visit retries.
+- Database: dropped `public.cms_set_login_location` (unused since 1.12.0; it let a signed-in user write arbitrary city/country into their own sign-in row).
+- Removed unused files: the original PNGs above, `public/_redirects` (Netlify), `public/favicon.svg`, `public/icons.svg`, `src/assets/hero.png`, `src/assets/react.svg`, `src/assets/vite.svg`.
+
+### Files / Areas Affected
+
+- `package-lock.json`
+- `src/assets/` (WebP images; PNGs removed), `src/content/media.ts`, `src/App.tsx`, `src/cms/components/CmsAuthLayout.tsx`
+- `index.html`, `public/favicon.png`, `public/apple-touch-icon.png`
+- `src/content/api.ts`
+- `supabase/migrations/20261216220000_drop_browser_login_location.sql`
+
+### Testing
+
+- `npm audit`: 0 vulnerabilities; `npm run build` and `npm run lint` pass after the update; `tsc --noEmit` and ESLint pass after the code changes.
+- WebP output compared with the originals at full resolution (portrait and project visual crops).
+- Migration applied to the linked Supabase project (`db push --remote`); no code references the dropped function.
+
+### Known Issues
+
+- The main JavaScript bundle is ~1.2 MB (Vite warns above 500 KB); code-splitting the CMS and the 3D scene would cut first-load time for public visitors.
+
+### Follow-ups
+
+- Code-split the CMS routes and the Three.js scene.
+- CMS dashboard (options D1–D3).
+
+---
+
 ## [1.14.0] — 2026-12-16
 
 ### Status

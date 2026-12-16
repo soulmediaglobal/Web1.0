@@ -16,7 +16,7 @@ import { RequireCmsUser } from './auth/RequireCmsUser';
 import { CmsLoginPage } from './pages/cms/CmsLoginPage';
 import { CmsSetupPasswordPage } from './pages/cms/CmsSetupPasswordPage';
 import { CmsShell } from './pages/cms/CmsShell';
-import logo from './assets/Logo.png';
+import logo from './assets/Logo.webp';
 import { ContentProvider } from './content/ContentProvider';
 import { useContent, useSiteCopy } from './content/useContent';
 
